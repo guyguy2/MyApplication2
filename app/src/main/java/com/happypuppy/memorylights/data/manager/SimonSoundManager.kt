@@ -18,6 +18,7 @@ import com.happypuppy.memorylights.domain.GameConstants
 import com.happypuppy.memorylights.domain.enums.CustomSoundSlot
 import com.happypuppy.memorylights.domain.enums.SimonButton
 import com.happypuppy.memorylights.domain.enums.SoundPack
+import com.happypuppy.memorylights.platform.SoundEngine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
@@ -34,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SimonSoundManager(
     private val context: Context,
     private val customSoundRepository: CustomSoundRepository? = null
-) : ComponentCallbacks2 {
+) : ComponentCallbacks2, SoundEngine {
 
     enum class GameSfx(val resourceName: String) {
         PAD_CLICK("sfx_pad_click"),
@@ -272,7 +273,7 @@ class SimonSoundManager(
      * Set a callback to be notified when all sounds are loaded
      * @param callback Called with (success, errorMessage) when loading completes
      */
-    fun setOnSoundsLoadedListener(callback: (Boolean, String?) -> Unit) {
+    override fun setOnSoundsLoadedListener(callback: (Boolean, String?) -> Unit) {
         onSoundsLoadedCallback = callback
         // If sounds are already loaded, call immediately
         if (soundsLoadedCount >= totalSoundsToLoad && totalSoundsToLoad > 0) {
@@ -283,14 +284,14 @@ class SimonSoundManager(
     /**
      * Check if all sounds are loaded
      */
-    fun areSoundsLoaded(): Boolean {
+    override fun areSoundsLoaded(): Boolean {
         return soundsLoadedCount >= totalSoundsToLoad && totalSoundsToLoad > 0
     }
 
     /**
      * Get sound loading error message if any
      */
-    fun getLoadError(): String? {
+    override fun getLoadError(): String? {
         return loadError
     }
 
@@ -480,10 +481,10 @@ class SimonSoundManager(
         try {
             SimonButton.entries.forEach { button ->
                 val slot = CustomSoundSlot.fromButton(button)
-                val customFile = customSoundRepository?.getExistingSlotFile(slot)
-                val soundId = if (customFile != null) {
+                val customPath = customSoundRepository?.getExistingSlotPath(slot)
+                val soundId = if (customPath != null) {
                     customRecordedButtons.add(button)
-                    soundPool.load(customFile.absolutePath, 1)
+                    soundPool.load(customPath, 1)
                 } else {
                     loadFallbackRawSound("${fallbackPack.resourcePrefix}_${button.name.lowercase()}_tone")
                 }
@@ -493,9 +494,9 @@ class SimonSoundManager(
                 }
             }
 
-            val customErrorFile = customSoundRepository?.getExistingSlotFile(CustomSoundSlot.ERROR)
-            val errorSoundId = if (customErrorFile != null) {
-                soundPool.load(customErrorFile.absolutePath, 1)
+            val customErrorPath = customSoundRepository?.getExistingSlotPath(CustomSoundSlot.ERROR)
+            val errorSoundId = if (customErrorPath != null) {
+                soundPool.load(customErrorPath, 1)
             } else {
                 loadFallbackRawSound("${fallbackPack.resourcePrefix}_error_tone")
             }
@@ -504,9 +505,9 @@ class SimonSoundManager(
                 loadedIds.add(errorSoundId)
             }
 
-            val melodyFile = customSoundRepository?.getExistingSlotFile(CustomSoundSlot.MELODY)
-            customMelodySoundId = if (melodyFile != null) {
-                val melodyId = soundPool.load(melodyFile.absolutePath, 1)
+            val melodyPath = customSoundRepository?.getExistingSlotPath(CustomSoundSlot.MELODY)
+            customMelodySoundId = if (melodyPath != null) {
+                val melodyId = soundPool.load(melodyPath, 1)
                 if (melodyId != 0) {
                     loadedIds.add(melodyId)
                     melodyId
@@ -549,7 +550,7 @@ class SimonSoundManager(
     /**
      * Configure the fallback built-in pack used for unrecorded slots in [SoundPack.CUSTOM].
      */
-    fun setCustomFallbackPack(pack: SoundPack) {
+    override fun setCustomFallbackPack(pack: SoundPack) {
         if (!pack.isBuiltIn) return
         customFallbackSoundPack = pack
     }
@@ -557,7 +558,7 @@ class SimonSoundManager(
     /**
      * Toggle 1-Sound Melody mode (single custom clip pitch-shifted across all pads).
      */
-    fun setOneSoundMelodyEnabled(enabled: Boolean) {
+    override fun setOneSoundMelodyEnabled(enabled: Boolean) {
         oneSoundMelodyEnabled = enabled
     }
 
@@ -565,7 +566,7 @@ class SimonSoundManager(
      * Stop all playing SoundPool streams before opening AudioRecord so in-app audio
      * never bleeds into the microphone capture.
      */
-    fun prepareForRecording() {
+    override fun prepareForRecording() {
         stopAllSounds()
     }
 
@@ -573,13 +574,13 @@ class SimonSoundManager(
      * Unload and reload a single custom slot in SoundPool, awaiting load completion
      * so immediate preview playback never drops due to the async-load race.
      */
-    suspend fun reloadCustomSlot(slot: CustomSoundSlot): Boolean {
+    override suspend fun reloadCustomSlot(slot: CustomSoundSlot): Boolean {
         if (!loadedSoundPacks.contains(SoundPack.CUSTOM)) {
             return reloadCustomPack()
         }
 
         val fallbackPack = customFallbackSoundPack.takeIf { it.isBuiltIn } ?: SoundPack.STANDARD
-        val customFile = customSoundRepository?.getExistingSlotFile(slot)
+        val customPath = customSoundRepository?.getExistingSlotPath(slot)
 
         return when {
             slot.isMelody -> {
@@ -587,8 +588,8 @@ class SimonSoundManager(
                     soundPool.unload(oldId)
                     loadStatusMap.remove(oldId)
                 }
-                if (customFile != null) {
-                    val newId = soundPool.load(customFile.absolutePath, 1)
+                if (customPath != null) {
+                    val newId = soundPool.load(customPath, 1)
                     customMelodySoundId = if (newId != 0) newId else null
                     awaitSoundLoaded(newId)
                 } else {
@@ -601,8 +602,8 @@ class SimonSoundManager(
                     soundPool.unload(oldId)
                     loadStatusMap.remove(oldId)
                 }
-                val newId = if (customFile != null) {
-                    soundPool.load(customFile.absolutePath, 1)
+                val newId = if (customPath != null) {
+                    soundPool.load(customPath, 1)
                 } else {
                     loadFallbackRawSound("${fallbackPack.resourcePrefix}_error_tone")
                 }
@@ -615,15 +616,15 @@ class SimonSoundManager(
                 }
             }
             slot.button != null -> {
-                val button = slot.button
+                val button = slot.button ?: return false
                 val updatedMap = soundPackMap[SoundPack.CUSTOM]?.toMutableMap() ?: mutableMapOf()
                 updatedMap[button]?.let { oldId ->
                     soundPool.unload(oldId)
                     loadStatusMap.remove(oldId)
                 }
-                val newId = if (customFile != null) {
+                val newId = if (customPath != null) {
                     customRecordedButtons.add(button)
-                    soundPool.load(customFile.absolutePath, 1)
+                    soundPool.load(customPath, 1)
                 } else {
                     customRecordedButtons.remove(button)
                     loadFallbackRawSound("${fallbackPack.resourcePrefix}_${button.name.lowercase()}_tone")
@@ -645,7 +646,7 @@ class SimonSoundManager(
     /**
      * Unload and reload the entire [SoundPack.CUSTOM] pack and await completion.
      */
-    suspend fun reloadCustomPack(): Boolean {
+    override suspend fun reloadCustomPack(): Boolean {
         unloadCustomSoundPack()
         val loadedIds = loadCustomSoundPack()
         var allReady = true
@@ -679,7 +680,7 @@ class SimonSoundManager(
      * Audition a specific custom slot from the Custom Sound Studio (even if another
      * sound pack is currently active for gameplay).
      */
-    suspend fun playCustomSlotPreview(slot: CustomSoundSlot) {
+    override suspend fun playCustomSlotPreview(slot: CustomSoundSlot) {
         if (isPaused || isMuted) return
         if (!loadedSoundPacks.contains(SoundPack.CUSTOM)) {
             reloadCustomPack()
@@ -706,7 +707,7 @@ class SimonSoundManager(
                 }
             }
             slot.button != null -> {
-                val button = slot.button
+                val button = slot.button ?: return
                 activeButtonStreams.remove(button)?.let { soundPool.stop(it) }
                 val melodyId = if (oneSoundMelodyEnabled) customMelodySoundId else null
                 val (targetId, rate) = if (melodyId != null) {
@@ -820,7 +821,7 @@ class SimonSoundManager(
      * Pause all sounds
      * Called when app goes to background
      */
-    fun pauseSounds() {
+    override fun pauseSounds() {
         Log.d(TAG, "Pausing all sounds")
         isPaused = true
 
@@ -838,7 +839,7 @@ class SimonSoundManager(
      * Resume sounds
      * Called when app returns to foreground
      */
-    fun resumeSounds() {
+    override fun resumeSounds() {
         Log.d(TAG, "Resuming sounds")
         isPaused = false
 
@@ -853,7 +854,7 @@ class SimonSoundManager(
      * Change the active sound pack
      * This method ensures the new pack is loaded on-demand if necessary
      */
-    fun setSoundPack(soundPack: SoundPack) {
+    override fun setSoundPack(soundPack: SoundPack) {
         Log.d(TAG, "Changing sound pack to: ${soundPack.name}")
 
         // Ensure the sound pack is loaded before switching
@@ -866,7 +867,7 @@ class SimonSoundManager(
      * Set whether vibration is enabled. Pure setter — no side effects so
      * toggling the preference does not surprise the user with a buzz.
      */
-    fun setVibrationEnabled(enabled: Boolean) {
+    override fun setVibrationEnabled(enabled: Boolean) {
         Log.d(TAG, "Setting vibration enabled: $enabled")
         vibrateEnabled = enabled
     }
@@ -874,7 +875,7 @@ class SimonSoundManager(
     /**
      * Get current vibration setting
      */
-    fun isVibrationEnabled(): Boolean {
+    override fun isVibrationEnabled(): Boolean {
         return vibrateEnabled
     }
 
@@ -1006,7 +1007,7 @@ class SimonSoundManager(
      * 
      * @param muted True to mute sounds, false to unmute
      */
-    fun setSoundMuted(muted: Boolean) {
+    override fun setSoundMuted(muted: Boolean) {
         Log.d(TAG, "Setting sound muted: $muted")
         isMuted = muted
     }
@@ -1014,7 +1015,7 @@ class SimonSoundManager(
     /**
      * Get whether sounds are currently muted
      */
-    fun isSoundMuted(): Boolean {
+    override fun isSoundMuted(): Boolean {
         return isMuted
     }
     
@@ -1026,7 +1027,7 @@ class SimonSoundManager(
      * @param button The button to play sound for
      * @param isPlayerPressed Whether this sound is from a player pressing a button (for haptics + click)
      */
-    fun playSound(button: SimonButton, isPlayerPressed: Boolean = false) {
+    override fun playSound(button: SimonButton, isPlayerPressed: Boolean) {
         Log.d(TAG, "Request to play sound for button: $button with sound pack: ${currentSoundPack.name}, player pressed: $isPlayerPressed")
 
         // Handle vibration first, independently from sound state (graceful degradation).
@@ -1105,14 +1106,14 @@ class SimonSoundManager(
     /**
      * Play a subtle haptic tick when the player releases an active pad
      */
-    fun playButtonReleaseHaptic() {
+    override fun playButtonReleaseHaptic() {
         vibrateButtonRelease()
     }
 
     /**
      * Play the level-up chime and milestone haptic
      */
-    fun playLevelUpSound() {
+    override fun playLevelUpSound() {
         vibrateLevelUp()
         if (isPaused || isMuted) return
         playEventSfx(GameSfx.LEVEL_UP, volumeMultiplier = 0.85f)
@@ -1121,7 +1122,7 @@ class SimonSoundManager(
     /**
      * Play the speed-up pulse SFX and milestone haptic
      */
-    fun playSpeedUpSound() {
+    override fun playSpeedUpSound() {
         vibrateLevelUp()
         if (isPaused || isMuted) return
         playEventSfx(GameSfx.SPEED_UP, volumeMultiplier = 0.90f)
@@ -1130,7 +1131,7 @@ class SimonSoundManager(
     /**
      * Play the high-score celebration fanfare and haptic
      */
-    fun playHighScoreSound() {
+    override fun playHighScoreSound() {
         vibrateCelebration()
         if (isPaused || isMuted) return
         playEventSfx(GameSfx.HIGH_SCORE, volumeMultiplier = 0.95f)
@@ -1139,7 +1140,7 @@ class SimonSoundManager(
     /**
      * Play the Speed Blitz victory fanfare and haptic
      */
-    fun playBlitzVictorySound() {
+    override fun playBlitzVictorySound() {
         vibrateCelebration()
         if (isPaused || isMuted) return
         playEventSfx(GameSfx.BLITZ_VICTORY, volumeMultiplier = 0.95f)
@@ -1183,7 +1184,7 @@ class SimonSoundManager(
     /**
      * Stop all currently playing sounds
      */
-    fun stopAllSounds() {
+    override fun stopAllSounds() {
         activeButtonStreams.values.forEach { streamId ->
             soundPool.stop(streamId)
         }
@@ -1200,7 +1201,7 @@ class SimonSoundManager(
      * Play the error sound for when player makes a mistake using the current sound pack.
      * Implements graceful degradation - if sound fails, haptic feedback is still provided.
      */
-    fun playErrorSound() {
+    override fun playErrorSound() {
         Log.d(TAG, "Request to play error sound with sound pack: ${currentSoundPack.name}")
 
         // Handle error vibration first, independently from sound state (graceful degradation)
@@ -1246,7 +1247,7 @@ class SimonSoundManager(
     /**
      * Release resources when no longer needed
      */
-    fun release() {
+    override fun release() {
         Log.d(TAG, "Releasing SoundPool resources")
         pendingLoadDeferreds.values.forEach { it.complete(false) }
         pendingLoadDeferreds.clear()

@@ -35,6 +35,7 @@ import com.happypuppy.memorylights.data.manager.SimonSoundManager
 import com.happypuppy.memorylights.data.repository.AppSettings
 import com.happypuppy.memorylights.data.repository.CustomSoundRepository
 import com.happypuppy.memorylights.data.repository.SettingsRepository
+import com.happypuppy.memorylights.platform.AndroidCustomSoundStorage
 import com.happypuppy.memorylights.domain.GameConstants
 import com.happypuppy.memorylights.domain.enums.CustomSoundSlot
 import com.happypuppy.memorylights.domain.enums.SoundPack
@@ -122,7 +123,7 @@ class CustomSoundsUiTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val fakeSettings = InMemorySettingsRepository()
         val repository = CustomSoundRepository(
-            customSoundsDir = testDir,
+            storage = AndroidCustomSoundStorage(testDir),
             settingsRepository = fakeSettings,
             scope = scope
         )
@@ -169,7 +170,7 @@ class CustomSoundsUiTest {
             }
             assertTrue(
                 "WAV file must be persisted on disk",
-                repository.getExistingSlotFile(CustomSoundSlot.GREEN) != null
+                repository.getExistingSlotPath(CustomSoundSlot.GREEN) != null
             )
 
             // 2. Playback of recorded GREEN slot works without crashing
@@ -214,7 +215,7 @@ class CustomSoundsUiTest {
 
             // 6. Persistence across simulated app restart (new repository instance against same dir)
             val restartedRepo = CustomSoundRepository(
-                customSoundsDir = testDir,
+                storage = AndroidCustomSoundStorage(testDir),
                 settingsRepository = fakeSettings,
                 scope = scope
             )

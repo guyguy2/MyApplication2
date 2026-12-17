@@ -4,32 +4,37 @@ import com.happypuppy.memorylights.data.audio.AndroidAudioClipRecorder
 import com.happypuppy.memorylights.data.audio.AudioClipRecorder
 import com.happypuppy.memorylights.data.manager.SimonSoundManager
 import com.happypuppy.memorylights.data.repository.CustomSoundRepository
-import com.happypuppy.memorylights.data.repository.DataStoreSettingsRepository
 import com.happypuppy.memorylights.data.repository.SettingsRepository
 import com.happypuppy.memorylights.data.repository.StatisticsRepository
-import com.happypuppy.memorylights.ui.viewmodels.CustomSoundsViewModel
-import com.happypuppy.memorylights.ui.viewmodels.SimonGameViewModel
+import com.happypuppy.memorylights.data.repository.createAndroidCustomSoundRepository
+import com.happypuppy.memorylights.data.repository.createAndroidSettingsRepository
+import com.happypuppy.memorylights.data.repository.createAndroidStatisticsRepository
+import com.happypuppy.memorylights.platform.PlatformAppInfo
+import com.happypuppy.memorylights.platform.PlatformExternalActions
+import com.happypuppy.memorylights.platform.ScoreSharer
+import com.happypuppy.memorylights.platform.SoundEngine
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.onClose
-import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.withOptions
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
- * Main application module for Dependency Injection
+ * Android application module for Dependency Injection.
  */
 val appModule = module {
+    includes(sharedModule)
+
     // Settings repository for persisting game settings (uses DataStore with SharedPreferences migration)
     single<SettingsRepository> {
-        DataStoreSettingsRepository.fromContext(androidContext())
+        createAndroidSettingsRepository(androidContext())
     }.withOptions {
         onClose { it?.close() }
     }
 
     // Custom recorded sound file repository (app-private filesDir/custom_sounds/)
-    single {
-        CustomSoundRepository.fromContext(androidContext(), get())
+    single<CustomSoundRepository> {
+        createAndroidCustomSoundRepository(androidContext(), get())
     }.withOptions {
         onClose { it?.close() }
     }
@@ -39,23 +44,20 @@ val appModule = module {
         AndroidAudioClipRecorder(androidContext())
     }
 
-    // Single instance of SimonSoundManager.
-    // Process-lifetime singleton: the ViewModel must not release it (it is
-    // reused by the next Activity), so the SoundPool is released here when
-    // Koin shuts down, like the repository scopes below.
-    single { SimonSoundManager(androidContext(), get()) }.withOptions {
+    // Process-lifetime singleton SoundEngine backed by Android SoundPool + Vibrator.
+    single { SimonSoundManager(androidContext(), get()) } bind SoundEngine::class withOptions {
         onClose { it?.release() }
     }
 
-    // Single instance of StatisticsRepository using constructor reference.
-    // `onClose` cancels the repo's owned IO scope when Koin releases the instance
-    // (e.g. `stopKoin()` in tests). Process death on real devices already cleans
-    // up unowned scopes; this hook covers the test + reset path.
-    single { StatisticsRepository.fromContext(androidContext()) }.withOptions {
+    // DataStore-backed statistics repository
+    single<StatisticsRepository> {
+        createAndroidStatisticsRepository(androidContext())
+    }.withOptions {
         onClose { it?.close() }
     }
 
-    // ViewModels using Koin 4.x lambda/constructor-ref DSL (R8-safe)
-    viewModelOf(::SimonGameViewModel)
-    viewModel { CustomSoundsViewModel(get(), get(), get()) }
+    // Android platform UI services
+    single<ScoreSharer> { AndroidScoreSharer(androidContext()) }
+    single<PlatformAppInfo> { AndroidAppInfo(androidContext()) }
+    single<PlatformExternalActions> { AndroidExternalActions(androidContext()) }
 }

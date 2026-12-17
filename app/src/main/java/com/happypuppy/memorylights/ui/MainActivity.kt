@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
             soundPacks.forEach { soundPack ->
                 val prefix = soundPack.resourcePrefix
-                Log.d(TAG, "Checking ${getString(soundPack.displayNameRes)} ($prefix) sound pack:")
+                Log.d(TAG, "Checking ${soundPack.name} ($prefix) sound pack:")
 
                 buttons.forEach { button ->
                     checkResource("${prefix}_${button.name.lowercase()}_tone")

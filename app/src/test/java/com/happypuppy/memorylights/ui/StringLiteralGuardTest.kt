@@ -17,13 +17,20 @@ class StringLiteralGuardTest {
 
     @Test
     fun `no user-facing string literals in app main sources`() {
-        val root = File("src/main/java")
-        assertTrue("run from the app module directory, missing ${root.absolutePath}", root.isDirectory)
+        val roots = listOf(
+            File("src/main/java"),
+            File("../shared/src/commonMain/kotlin"),
+        )
+        roots.forEach { root ->
+            assertTrue("run from the app module directory, missing ${root.absolutePath}", root.isDirectory)
+        }
 
-        val violations = root.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .flatMap { file -> findUserFacingLiterals(file.readText()).map { "${file.path}: $it" } }
-            .toList()
+        val violations = roots.flatMap { root ->
+            root.walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }
+                .flatMap { file -> findUserFacingLiterals(file.readText()).map { "${file.path}: $it" } }
+                .toList()
+        }
 
         assertEquals(
             "Move these to res/values/strings.xml (or extend the allow-list with a reason):\n" +
@@ -35,20 +42,27 @@ class StringLiteralGuardTest {
 
     @Test
     fun `no Color_Gray or raw fontSize sp overrides outside ui theme`() {
-        val root = File("src/main/java/com/happypuppy/memorylights/ui")
-        assertTrue("missing ${root.absolutePath}", root.isDirectory)
+        val roots = listOf(
+            File("src/main/java/com/happypuppy/memorylights/ui"),
+            File("../shared/src/commonMain/kotlin/com/happypuppy/memorylights/ui"),
+        )
+        roots.forEach { root ->
+            assertTrue("missing ${root.absolutePath}", root.isDirectory)
+        }
 
         val forbidden = listOf(
             Regex("""\bColor\.(Gray|DarkGray|LightGray)\b"""),
             Regex("""\bfontSize\s*=\s*\d+(?:\.\d+)?\.sp\b"""),
         )
-        val hits = root.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && "/ui/theme/" !in it.path.replace('\\', '/') }
-            .flatMap { file ->
-                val text = file.readText()
-                forbidden.flatMap { rx -> rx.findAll(text).map { "${file.path}: ${it.value}" } }
-            }
-            .toList()
+        val hits = roots.flatMap { root ->
+            root.walkTopDown()
+                .filter { it.isFile && it.extension == "kt" && "/ui/theme/" !in it.path.replace('\\', '/') }
+                .flatMap { file ->
+                    val text = file.readText()
+                    forbidden.flatMap { rx -> rx.findAll(text).map { "${file.path}: ${it.value}" } }
+                }
+                .toList()
+        }
 
         assertEquals(
             "Use MaterialTheme color/typography tokens instead of raw literals:\n" + hits.joinToString("\n"),

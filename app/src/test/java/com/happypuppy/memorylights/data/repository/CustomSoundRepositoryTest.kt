@@ -3,6 +3,7 @@ package com.happypuppy.memorylights.data.repository
 import com.happypuppy.memorylights.data.audio.AudioPcmProcessor
 import com.happypuppy.memorylights.domain.enums.CustomSoundSlot
 import com.happypuppy.memorylights.domain.enums.SoundPack
+import com.happypuppy.memorylights.platform.AndroidCustomSoundStorage
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -45,7 +46,7 @@ class CustomSoundRepositoryTest {
     }
 
     private fun createRepo(): CustomSoundRepository = CustomSoundRepository(
-        customSoundsDir = customDir,
+        storage = AndroidCustomSoundStorage(customDir),
         settingsRepository = settingsRepository,
         scope = testScope,
         ioDispatcher = testDispatcher
@@ -64,9 +65,9 @@ class CustomSoundRepositoryTest {
         val repo1 = createRepo()
         val wavBytes = AudioPcmProcessor.encodeWav(ShortArray(44_100 / 2) { 1000 })
 
-        val savedFile = repo1.saveSlotWav(CustomSoundSlot.GREEN, wavBytes, durationMs = 500L)
-        assertTrue(savedFile.isFile)
-        assertNotNull(repo1.getExistingSlotFile(CustomSoundSlot.GREEN))
+        val savedPath = repo1.saveSlotWav(CustomSoundSlot.GREEN, wavBytes, durationMs = 500L)
+        assertTrue(File(savedPath).isFile)
+        assertNotNull(repo1.getExistingSlotPath(CustomSoundSlot.GREEN))
         assertTrue(repo1.slotsMetadata.value[CustomSoundSlot.GREEN]!!.isRecorded)
         assertEquals(500L, repo1.slotsMetadata.value[CustomSoundSlot.GREEN]!!.durationMs)
 
@@ -87,9 +88,9 @@ class CustomSoundRepositoryTest {
 
         repo.clearSlot(CustomSoundSlot.GREEN)
 
-        assertNull(repo.getExistingSlotFile(CustomSoundSlot.GREEN))
+        assertNull(repo.getExistingSlotPath(CustomSoundSlot.GREEN))
         assertFalse(repo.slotsMetadata.value[CustomSoundSlot.GREEN]!!.isRecorded)
-        assertNotNull(repo.getExistingSlotFile(CustomSoundSlot.ERROR))
+        assertNotNull(repo.getExistingSlotPath(CustomSoundSlot.ERROR))
         assertTrue(repo.slotsMetadata.value[CustomSoundSlot.ERROR]!!.isRecorded)
     }
 
@@ -104,7 +105,7 @@ class CustomSoundRepositoryTest {
         repo.clearAllSlots()
 
         assertTrue(repo.slotsMetadata.value.values.none { it.isRecorded })
-        assertTrue(CustomSoundSlot.entries.all { repo.getExistingSlotFile(it) == null })
+        assertTrue(CustomSoundSlot.entries.all { repo.getExistingSlotPath(it) == null })
     }
 
     @Test

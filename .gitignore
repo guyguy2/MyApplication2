@@ -51,3 +51,13 @@ screenshot.png
 # Python
 __pycache__/
 *.py[cod]
+
+# iOS / Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+iosApp/Configuration/LocalSigning.xcconfig
+*.p8
+*.mobileprovision
+*.cer
+*.ipa

@@ -20,5 +20,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MemoryLights"
-include(":app")
+include(":app", ":shared")
  

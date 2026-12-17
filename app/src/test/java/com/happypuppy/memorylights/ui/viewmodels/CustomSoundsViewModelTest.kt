@@ -10,6 +10,7 @@ import com.happypuppy.memorylights.data.repository.SettingsRepository
 import com.happypuppy.memorylights.domain.GameConstants
 import com.happypuppy.memorylights.domain.enums.CustomSoundSlot
 import com.happypuppy.memorylights.domain.enums.SoundPack
+import com.happypuppy.memorylights.platform.AndroidCustomSoundStorage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -60,7 +61,7 @@ class CustomSoundsViewModelTest {
         settingsRepository = mockk(relaxed = true)
         every { settingsRepository.settingsFlow } returns MutableStateFlow(AppSettings())
         customSoundRepository = CustomSoundRepository(
-            customSoundsDir = File(tempFolder.root, CustomSoundRepository.CUSTOM_SOUNDS_DIR_NAME),
+            storage = AndroidCustomSoundStorage(File(tempFolder.root, CustomSoundRepository.CUSTOM_SOUNDS_DIR_NAME)),
             settingsRepository = settingsRepository,
             scope = repoScope,
             ioDispatcher = testDispatcher
