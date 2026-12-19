@@ -1,5 +1,7 @@
 Memory Lights is a polished take on the classic memory game. Watch the lights flash a pattern, then repeat it. Each round adds one more step. How far can you go?
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 GAME MODES
 - Classic: the sequence grows until you miss
 - Speed Blitz: race to level 20 and beat your best time
