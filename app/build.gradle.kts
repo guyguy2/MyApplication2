@@ -34,7 +34,7 @@ android {
             ?: 1
         versionName = (project.findProperty("versionName") as String?)
             ?: System.getenv("VERSION_NAME")
-            ?: "1.0"
+            ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

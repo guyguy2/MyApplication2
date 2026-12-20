@@ -2,7 +2,7 @@
 
 ## Project
 
-Memory Lights (`:app`, package `com.happypuppy.memorylights`) is an Android Simon-style memory game with Classic and Speed Blitz modes, 4-button Standard and 6-button Memory Lights+ boards, Reverse/Practice/Audio-Only/Daily Challenge/Color-Blind modes, and 7 synthesized sound packs. Stack: Kotlin, Jetpack Compose + Material 3, DataStore Preferences, Koin, type-safe Navigation Compose. No network layer. `minSdk 31`, `compileSdk 37.1`, `targetSdk 36`, JVM 11. Source root: `app/src/main/java/com/happypuppy/memorylights`.
+Memory Lights (`:app`, `:shared`, `iosApp/`, package `com.happypuppy.memorylights`) is a KMP + Compose Multiplatform Simon-style memory game with Classic and Speed Blitz modes, 4-button Standard and 6-button Memory Lights+ boards, Reverse/Practice/Audio-Only/Daily Challenge/Color-Blind modes, custom sound recording, and 7 synthesized sound packs. Stack: Kotlin `2.4.21`, Compose Multiplatform `1.13.0` + Material 3, DataStore Preferences, Koin, type-safe Navigation Compose, iOS SwiftUI shell (`iosApp/`). No network layer. `minSdk 31`, `compileSdk 37.1` (required by `androidx.core:core-ktx:1.19.1`), `targetSdk 36`, JVM 11. Shared code lives in `shared/src/{commonMain,androidMain,iosMain}/kotlin/com/happypuppy/memorylights`; Android shell/audio/DI/launchers live in `app/src/main/java/com/happypuppy/memorylights`.
 
 ## Commands
 
@@ -18,7 +18,8 @@ python3 tools/sounds/standard/generate.py app/src/main/res/raw                 #
 
 ## Architecture & Invariants
 
-- **DI & Singleton Lifecycle (`di/AppModule.kt`, `SimonApp`):**
+- **Shared Module (`:shared`):** `commonMain` owns `domain/`, `data/repository/` (interfaces), `data/audio/` (`AudioPcmProcessor`, `AudioClipRecorder`), `di/`, `platform/`, and `ui/` (navigation, screens, components, theme, viewmodels). `iosMain` owns `MainViewController.kt`, `IosModule.kt`, `IosPlatform.kt`, `IosDataStore.kt`, `IosSoundEngine.kt`, `IosAudioClipRecorder.kt`, and `IosScoreSharer.kt` wrapped by `iosApp/` (`iosApp.xcodeproj`, `iosAppUITests`, `project.yml`). `:app:testDebugUnitTest` also triggers `:shared:testAndroidHostTest`.
+- **Android DI & Singleton Lifecycle (`app/.../di/AppModule.kt`, `AndroidPlatformBindings.kt`, `SimonApp`):**
   - Koin binds `SimonSoundManager`, `StatisticsRepository`, and `DataStoreSettingsRepository` as process-lifetime singletons closed via Koin `onClose`, **not** `ViewModel.onCleared()`.
   - ViewModel: `viewModelOf(::SimonGameViewModel)` (`StateFlow<SimonGameUiState>` via `.update`, lifecycle-aware via `DefaultLifecycleObserver`).
 - **ProGuard (`app/proguard-rules.pro`):** Keeps `com.happypuppy.memorylights.di.**` and `ComponentActivity` / `AppCompatActivity` / `Activity` subclasses (plus `SourceFile,LineNumberTable`). Update if adding DI-reflected types or new Activities.
@@ -40,7 +41,7 @@ python3 tools/sounds/standard/generate.py app/src/main/res/raw                 #
 - **Tests:**
   - JVM unit tests (`app/src/test`, `isReturnDefaultValues = true`) cover viewmodel, repositories, domain models, `AppVersionInfoTest`, `BrandColorSchemeTest`, `SplashThemeGuardTest`, `ThemeContrastTest`, and `StringLiteralGuardTest`.
   - Instrumented tests (`app/src/androidTest`): `ExampleInstrumentedTest`, `ScreenAccessibilityTest`, `SimonPanelUiTest`, `Wave18UiTest`, `Wave19UiTest`.
-- **Roadmap:** Post-release polish and backlog live in [`specs/RESUME.md`](specs/RESUME.md) and [`specs/improvements.md`](specs/improvements.md).
+- **Archived Roadmap:** Historical plans and session notes live in [`docs/archive/`](docs/archive/) (`RESUME.md`, `improvements.md`; local gitignored `PLAN.md`, `MEMORY_LIGHTS_PLUS_PLAN.md`).
 
 ## Release & Emulator Pointer
 
@@ -48,8 +49,5 @@ python3 tools/sounds/standard/generate.py app/src/main/res/raw                 #
 - **Local CI/CD & release:** `cd /Users/guy/dev/android/cicd && rex do rex/pipeline.lua app=memorylights mode=verify` (or `scripts/local-ci.sh --app memorylights`)
 - **Workspace rules & live Play status:** `/Users/guy/dev/android/cicd/AGENTS.md` and `/Users/guy/dev/android/cicd/app-state.md`
 
-## Agent Execution
-
-- Use subagents (`invoke_subagent`, `run_workflow`, `/swarm`) and/or Rex panes running separate `agy` instances (`rex split` / `rex window new ... -- agy -i "..."` or `agy -p "..."`) as needed when parallelism, context isolation, or a live monitorable session makes sense. Skip delegation for trivial edits; isolate concurrent writers via `workspace: "share"` or `git worktree add`, and follow `/Users/guy/dev/android/AGENTS.md` (Section 4) and `android-orchestration`.
-- Prompt the user **one decision or action at a time** (multiple choice via `ask_question` when available, with `(Recommended)` first and a brief reason; see `/Users/guy/dev/android/AGENTS.md` Section 5).
-- **UI Controls:** Prefer clear, recognizable icons over text labels in buttons, toolbars, and compact controls whenever the meaning is obvious (pair icon-only controls with localized `contentDescription`, tooltips where helpful, and `>= 48.dp` touch targets; keep concise text only when an icon alone would be ambiguous).
+## Workflow & Agent Execution
+Follow [../AGENTS.md](../AGENTS.md) for feature/bug workflows, icons-over-text controls, agent execution, and prompting; local CI/CD: `/Users/guy/dev/android/cicd/scripts/local-ci.sh --app memorylights`.

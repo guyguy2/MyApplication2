@@ -118,7 +118,7 @@ Issues and pull requests are welcome. Before opening a pull request, please run 
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT](LICENSE) License.
 
 ## Acknowledgments
 
