@@ -8,7 +8,7 @@ permalink: /privacy.html
 
 **Effective date:** 2026-05-03
 
-**Last updated:** 2026-05-03
+**Last updated:** 2026-12-22
 
 ---
 
@@ -34,29 +34,29 @@ Memory Lights does not collect, store, or transmit any personal data. The app ma
 
 ## Data stored on your device
 
-The app stores the following locally using Android's DataStore (a private app-only preferences mechanism):
+The app stores the following locally in private on-device app storage (Android DataStore on Android; local app preferences on iOS):
 
 - Your high scores (Standard mode and Memory Lights+ mode)
 - Your settings (sound pack choice, vibration on/off, sound on/off, difficulty on/off, Memory Lights+ on/off, player timeout, practice mode, reverse mode)
 - Your gameplay statistics (games played, average score, total score, best streak, current streak)
-- Your optional custom sound recordings (if you use the "My Custom Sounds" feature), stored strictly as local audio files in app-private storage (`filesDir/custom_sounds/`)
+- Your optional custom sound recordings (if you use the "My Custom Sounds" feature), stored strictly as local audio files in app-private storage (`filesDir/custom_sounds/` on Android; app-private `custom_sounds/` directory on iOS)
 
-This data never leaves your device. Custom sound recordings are explicitly excluded from Android cloud backup and device transfer. None of this data is backed up to our servers (we do not have servers). You can delete your custom recordings any time via the in-app **Reset All** button in **My Custom Sounds**, wipe scores via **Reset Score & Statistics**, or remove all app data by uninstalling the app or clearing app data in Android system settings.
+This data never leaves your device. Custom sound recordings are explicitly excluded from cloud backup (Android cloud backup/device transfer and iOS iCloud backup). None of this data is backed up to our servers (we do not have servers). You can delete your custom recordings any time via the in-app **Reset All** button in **My Custom Sounds**, wipe scores via **Reset Score & Statistics**, or remove all app data by uninstalling the app (or clearing app data in Android system settings).
 
 ## Permissions
 
-Memory Lights requests two Android permissions:
+Memory Lights requests only optional local permissions on Android and iOS:
 
-- **`android.permission.VIBRATE`** - used to provide tactile feedback when you press a button. You can disable vibration in the app's top-bar toggle.
-- **`android.permission.RECORD_AUDIO`** (optional) - requested only if and when you tap **Record** inside **My Custom Sounds** to record your own pad or error sound clips. Microphone access is never requested at app launch, and the app works normally without it. Recordings are processed and stored strictly on your device, excluded from cloud backup, and deleted when you clear them or uninstall the app.
+- **Vibration / Haptics:** On Android, `android.permission.VIBRATE` is used to provide tactile feedback when you press a button. On iOS, system haptics are used with no permission prompt. You can disable vibration/haptics in the app's top-bar toggle.
+- **Microphone (optional):** On Android, `android.permission.RECORD_AUDIO` (on iOS, Microphone access via `NSMicrophoneUsageDescription`) is requested only if and when you tap **Record** inside **My Custom Sounds** to record your own pad or error sound clips. Microphone access is never requested at app launch, and the app works normally without it. Recordings are processed and stored strictly on your device, excluded from cloud backup, and deleted when you clear them or uninstall the app.
 
-The app does not request internet, location, storage, camera, contacts, or any other permission.
+The app does not request internet, location, storage, camera, contacts, or any other permission on either platform.
 
 ## Network use
 
 The app makes no network calls. There is no connection to any server, no analytics endpoint, no remote configuration, no crash reporting service.
 
-The only outbound action is the optional **Share** button on the game-over screen, which uses the Android share sheet to let you send a score image to other apps you choose. We do not see what you share or where you share it — that is entirely between you, the Android share sheet, and the destination app you pick.
+The only outbound action is the optional **Share** button on the game-over screen, which uses the system share sheet (Android or iOS) to let you send a score image to other apps you choose. We do not see what you share or where you share it — that is entirely between you, the system share sheet, and the destination app you pick.
 
 ## Children's privacy
 
@@ -64,11 +64,11 @@ Memory Lights is suitable for all ages and does not knowingly collect data from 
 
 ## Third-party SDKs
 
-**None.** The app's only third-party dependencies are open-source libraries used for game functionality (Jetpack Compose for UI, Koin for dependency injection, Kotlin coroutines for concurrency, Material 3 for design components). None of these libraries make network calls or collect data on the user's behalf.
+**None.** The app's only third-party dependencies are open-source libraries used for game functionality (Compose Multiplatform for UI, Koin for dependency injection, Kotlin coroutines for concurrency, Material 3 for design components). None of these libraries make network calls or collect data on the user's behalf.
 
 ## Changes to this policy
 
-If a future version of Memory Lights adds any data collection (for example, optional Google Play Games leaderboards), this policy will be updated and the changes will be highlighted in the app's release notes before the change ships. By that point this policy will be revised to describe the new data flows in detail and obtain consent where required.
+If a future version of Memory Lights adds any data collection (for example, optional Game Center or Google Play Games leaderboards), this policy will be updated and the changes will be highlighted in the app's release notes before the change ships. By that point this policy will be revised to describe the new data flows in detail and obtain consent where required.
 
 ## Contact
 
