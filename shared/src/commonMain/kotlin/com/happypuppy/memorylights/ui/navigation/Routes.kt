@@ -30,3 +30,6 @@ object SoundAndHapticsRoute
 
 @Serializable
 object CustomSoundsRoute
+
+@Serializable
+object AboutRoute

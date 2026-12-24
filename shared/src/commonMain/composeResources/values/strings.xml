@@ -4,6 +4,7 @@
     <!-- Common actions -->
     <string name="action_back">Back</string>
     <string name="action_ok">OK</string>
+    <string name="action_close">Close</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_reset">Reset</string>
     <string name="action_switch">Switch</string>
@@ -90,16 +91,22 @@
     <string name="settings_rate_title">Rate this App</string>
     <string name="settings_rate_summary">Enjoying Memory Lights? Let us know!</string>
     <string name="settings_rate_unavailable">Unable to open store</string>
-    <string name="settings_about_title">About</string>
+    <string name="settings_about_title">About Memory Lights</string>
     <string name="settings_about_summary">Version %1$s</string>
 
-    <!-- About dialog -->
-    <string name="about_dialog_title">About Memory Lights</string>
-    <string name="about_dialog_description">Challenge your memory by repeating increasingly complex sequences of lights and sounds.</string>
-    <string name="about_dialog_version">Version:</string>
-    <string name="about_dialog_copyright">&#169;2025&#8211;2026 Memory Lights</string>
-    <string name="about_dialog_rights">All rights reserved</string>
-    <string name="about_dialog_privacy_policy">Privacy Policy</string>
+    <!-- Dedicated About screen (Option A) -->
+    <string name="about_title">About</string>
+    <string name="about_version_pill">Version %1$s</string>
+    <string name="about_tagline">Challenge your memory by repeating sequences of lights and sounds.</string>
+    <string name="about_trust_badge">Offline &#183; Ad-free &#183; No data collected</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
+    <string name="about_rate_google_play">Rate on Google Play</string>
+    <string name="about_rate_app_store">Rate on the App Store</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_license_dialog_title">Open-Source Licenses</string>
+    <string name="about_license_dialog_body">Memory Lights is licensed under the MIT License (&#169; 2026 guyguy2 / Happy Puppy Apps). Fonts: Space Grotesk and Plus Jakarta Sans (SIL Open Font License 1.1). Built with Kotlin Multiplatform, Compose Multiplatform, Material 3, Koin, and AndroidX DataStore.</string>
+    <string name="about_publisher">Happy Puppy Apps</string>
+    <string name="about_copyright">&#169; 2026 Happy Puppy Apps</string>
     <string name="privacy_policy_unavailable">Unable to open privacy policy link</string>
 
     <!-- Reset dialog (Settings) -->

@@ -17,16 +17,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.happypuppy.memorylights.domain.enums.SoundPack
 import com.happypuppy.memorylights.domain.enums.ThemeMode
@@ -39,22 +35,13 @@ import com.happypuppy.memorylights.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatformTools
 import com.happypuppy.memorylights.resources.Res
-import com.happypuppy.memorylights.resources.about_dialog_copyright
-import com.happypuppy.memorylights.resources.about_dialog_description
-import com.happypuppy.memorylights.resources.about_dialog_privacy_policy
-import com.happypuppy.memorylights.resources.about_dialog_rights
-import com.happypuppy.memorylights.resources.about_dialog_title
-import com.happypuppy.memorylights.resources.about_dialog_version
 import com.happypuppy.memorylights.resources.action_back
 import com.happypuppy.memorylights.resources.action_cancel
-import com.happypuppy.memorylights.resources.action_ok
 import com.happypuppy.memorylights.resources.action_reset
 import com.happypuppy.memorylights.resources.counter_0_24px
 import com.happypuppy.memorylights.resources.custom_sounds_edit
 import com.happypuppy.memorylights.resources.happy_puppy_logo_badge
-import com.happypuppy.memorylights.resources.happy_puppy_logo_mark
 import com.happypuppy.memorylights.resources.music_note_24px
-import com.happypuppy.memorylights.resources.privacy_policy_unavailable
 import com.happypuppy.memorylights.resources.reset_high_score_body
 import com.happypuppy.memorylights.resources.reset_high_score_title
 import com.happypuppy.memorylights.resources.schedule_24px
@@ -88,13 +75,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 
-const val PRIVACY_POLICY_URL = "https://guyguy2.github.io/MemoryLights/privacy.html"
-
 /**
- * Top-level Settings screen — a navigation hub since F18. Three chevron
- * rows lead to focused sub-screens (Game Modes / Gameplay / Sound &
- * Haptics); the global utilities (Statistics, Reset, Rate, About) live
- * directly here so they remain one tap away.
+ * Top-level Settings screen - a navigation hub since F18. Chevron rows
+ * lead to focused sub-screens (Game Modes / Gameplay / Sound & Haptics /
+ * Statistics / About); global utilities live directly here so they remain
+ * one tap away.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,7 +94,7 @@ fun SettingsScreen(
     onResetHighScore: () -> Unit,
     onBackPressed: () -> Unit,
     unlockedAchievements: Set<String> = emptySet(),
-    onPrivacyPolicyClick: (() -> Unit)? = null
+    onAboutClick: () -> Unit = {},
 ) {
     val accents = LocalGameAccentColors.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -128,9 +113,8 @@ fun SettingsScreen(
         }
     }
 
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
     var showResetHighScoreDialog by rememberSaveable { mutableStateOf(false) }
-    val versionInfo = appInfo?.fullVersionInfo ?: "1.0.0"
+    val versionInfo = appInfo?.fullVersionInfo ?: "1.0.0 (1)"
 
     Scaffold(
         topBar = {
@@ -329,37 +313,13 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsCard(onClick = { showAboutDialog = true }) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(Res.string.settings_about_title),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-
-                            Text(
-                                text = stringResource(Res.string.settings_about_summary, versionInfo),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
+                NavCard(
+                    title = stringResource(Res.string.settings_about_title),
+                    summary = stringResource(Res.string.settings_about_summary, versionInfo),
+                    iconImageVector = Icons.Default.Info,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    onClick = onAboutClick
+                )
 
                 Column(
                     modifier = Modifier
@@ -385,24 +345,6 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-    }
-
-    if (showAboutDialog) {
-        AboutDialog(
-            versionInfo = versionInfo,
-            onDismiss = { showAboutDialog = false },
-            onPrivacyPolicyClick = {
-                if (onPrivacyPolicyClick != null) {
-                    onPrivacyPolicyClick()
-                } else {
-                    val opened = externalActions?.openUrl(PRIVACY_POLICY_URL) ?: false
-                    if (!opened) {
-                        showAboutDialog = false
-                        toast { getString(Res.string.privacy_policy_unavailable) }
-                    }
-                }
-            }
-        )
     }
 
     if (showResetHighScoreDialog) {
@@ -452,107 +394,9 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-fun AboutDialog(
-    versionInfo: String,
-    onDismiss: () -> Unit,
-    onPrivacyPolicyClick: () -> Unit = {}
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Image(
-                painter = painterResource(Res.drawable.happy_puppy_logo_mark),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.height(40.dp)
-            )
-        },
-        title = {
-            Text(
-                text = stringResource(Res.string.about_dialog_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.about_dialog_description),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row {
-                    Text(
-                        text = stringResource(Res.string.about_dialog_version),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = versionInfo,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(Res.string.about_dialog_copyright),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = stringResource(Res.string.about_dialog_rights),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Box(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(
-                            role = Role.Button,
-                            onClick = onPrivacyPolicyClick
-                        ),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Text(
-                        text = stringResource(Res.string.about_dialog_privacy_policy),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            textDecoration = TextDecoration.Underline
-                        )
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(Res.string.action_ok),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurface
-    )
-}
-
 /**
  * A row that navigates to a sub-screen. Either an `ImageVector` or a
- * drawable resource id is required for the leading icon — exactly one
+ * drawable resource id is required for the leading icon - exactly one
  * should be non-null.
  */
 @Composable
@@ -852,17 +696,6 @@ private fun SettingsScreenAmoledPreview() {
             onStatisticsClicked = {},
             onResetHighScore = {},
             onBackPressed = {}
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun AboutDialogPreview() {
-    MyApplicationTheme(themeMode = ThemeMode.AMOLED) {
-        AboutDialog(
-            versionInfo = "1.0.3 (4)",
-            onDismiss = {}
         )
     }
 }

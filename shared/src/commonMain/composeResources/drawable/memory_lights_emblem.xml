@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Rounded squircle emblem container (KMP Compose compatible) -->
+    <path
+        android:fillColor="#FF141218"
+        android:pathData="M16,2H48A14,14 0 0 1 62,16V48A14,14 0 0 1 48,62H16A14,14 0 0 1 2,48V16A14,14 0 0 1 16,2Z"
+        android:strokeColor="#FF49454F"
+        android:strokeWidth="1.2" />
+
+    <!-- Subtle sequence ring connecting the four lights -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,16.4A15.6,15.6 0 1 1 31.99,16.4Z"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#FFE6E1E5"
+        android:strokeWidth="1.6" />
+
+    <!-- Top button: Green -->
+    <path
+        android:fillColor="#FF22E54B"
+        android:pathData="M27.0,16.4a5.0,5.0 0 1 1 10.0,0a5.0,5.0 0 1 1 -10.0,0z" />
+    <!-- Right button: Red -->
+    <path
+        android:fillColor="#FFFF453A"
+        android:pathData="M42.6,32.0a5.0,5.0 0 1 1 10.0,0a5.0,5.0 0 1 1 -10.0,0z" />
+    <!-- Bottom button: Blue -->
+    <path
+        android:fillColor="#FF1EA8FF"
+        android:pathData="M27.0,47.6a5.0,5.0 0 1 1 10.0,0a5.0,5.0 0 1 1 -10.0,0z" />
+    <!-- Left button: Yellow -->
+    <path
+        android:fillColor="#FFFFD60A"
+        android:pathData="M11.4,32.0a5.0,5.0 0 1 1 10.0,0a5.0,5.0 0 1 1 -10.0,0z" />
+
+    <!-- Center sparkle -->
+    <path
+        android:fillColor="#FFF3E8FF"
+        android:pathData="M32,26.0Q32.6,31.4 38.0,32.0Q32.6,32.6 32.0,38.0Q31.4,32.6 26.0,32.0Q31.4,31.4 32,26.0Z" />
+</vector>

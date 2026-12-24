@@ -38,6 +38,7 @@ fun MyApplicationTheme(
         LocalCelebrationParticleColors provides particleColors,
         LocalReducedMotion provides reducedMotion,
         LocalHapticsEnabled provides hapticsEnabled,
+        LocalIsDarkTheme provides (resolvedThemeMode != ThemeMode.LIGHT),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

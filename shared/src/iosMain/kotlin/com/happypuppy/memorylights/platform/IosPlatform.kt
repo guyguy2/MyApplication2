@@ -54,6 +54,8 @@ actual fun currentEpochDay(): Long {
 actual fun currentTimeMillis(): Long =
     (NSDate().timeIntervalSince1970 * 1000.0).toLong()
 
+actual fun currentPlatformStore(): PlatformStore = PlatformStore.APP_STORE
+
 @Composable
 actual fun rememberReducedMotionEnabled(): Boolean =
     remember { UIAccessibilityIsReduceMotionEnabled() }

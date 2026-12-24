@@ -39,6 +39,8 @@ actual fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
+actual fun currentPlatformStore(): PlatformStore = PlatformStore.GOOGLE_PLAY
+
 fun isAndroidReducedMotionEnabled(context: Context): Boolean = try {
     Settings.Global.getFloat(
         context.contentResolver,

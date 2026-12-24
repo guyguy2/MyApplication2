@@ -119,6 +119,13 @@ interface MicrophonePermissionController {
     fun openAppSettings(): Boolean
 }
 
+enum class PlatformStore {
+    GOOGLE_PLAY,
+    APP_STORE,
+}
+
+expect fun currentPlatformStore(): PlatformStore
+
 @Composable
 expect fun rememberMicrophonePermissionController(): MicrophonePermissionController
 

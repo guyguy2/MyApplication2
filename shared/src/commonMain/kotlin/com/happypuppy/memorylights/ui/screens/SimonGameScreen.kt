@@ -64,6 +64,7 @@ import com.happypuppy.memorylights.ui.components.SimonButtonGrid
 import com.happypuppy.memorylights.ui.components.SlimMetadataStrip
 import com.happypuppy.memorylights.ui.components.consumeCircularTouch
 import com.happypuppy.memorylights.ui.components.formatBlitzTime
+import com.happypuppy.memorylights.ui.navigation.AboutRoute
 import com.happypuppy.memorylights.ui.navigation.CustomSoundsRoute
 import com.happypuppy.memorylights.ui.navigation.GameModesRoute
 import com.happypuppy.memorylights.ui.navigation.GameRoute
@@ -195,7 +196,13 @@ fun MemoryLightsGame(viewModel: SimonGameViewModel) {
                     navController.navigate(StatisticsRoute)
                 },
                 onBackPressed = { navController.popBackStack() },
-                unlockedAchievements = uiState.unlockedAchievements
+                unlockedAchievements = uiState.unlockedAchievements,
+                onAboutClick = { navController.navigate(AboutRoute) }
+            )
+        }
+        composable<AboutRoute> {
+            AboutScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         composable<GameModesRoute> {

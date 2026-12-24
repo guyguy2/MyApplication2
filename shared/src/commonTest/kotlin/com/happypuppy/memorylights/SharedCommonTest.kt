@@ -3,12 +3,22 @@ package com.happypuppy.memorylights
 import com.happypuppy.memorylights.data.audio.AudioPcmProcessor
 import com.happypuppy.memorylights.domain.enums.CustomSoundSlot
 import com.happypuppy.memorylights.domain.enums.SimonButton
+import com.happypuppy.memorylights.platform.PlatformStore
+import com.happypuppy.memorylights.platform.currentPlatformStore
 import com.happypuppy.memorylights.platform.formatFixedDecimal
+import com.happypuppy.memorylights.ui.screens.PRIVACY_POLICY_URL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class SharedCommonTest {
+
+    @Test
+    fun aboutPrivacyUrlAndPlatformStoreAreValid() {
+        assertEquals("https://guyguy2.github.io/MemoryLights/privacy.html", PRIVACY_POLICY_URL)
+        assertTrue(currentPlatformStore() in PlatformStore.entries)
+    }
 
     @Test
     fun formatFixedDecimalRoundsCleanly() {

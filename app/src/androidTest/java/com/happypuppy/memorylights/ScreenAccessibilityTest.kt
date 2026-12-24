@@ -32,7 +32,7 @@ import com.happypuppy.memorylights.domain.model.GameStatistics
 import com.happypuppy.memorylights.domain.model.SimonGameUiState
 import com.happypuppy.memorylights.ui.MainActivity
 import com.happypuppy.memorylights.ui.components.ParticleEffect
-import com.happypuppy.memorylights.ui.screens.AboutDialog
+import com.happypuppy.memorylights.ui.screens.AboutScreen
 import com.happypuppy.memorylights.ui.screens.GameModesScreen
 import com.happypuppy.memorylights.ui.screens.GameplayScreen
 import com.happypuppy.memorylights.ui.screens.PRIVACY_POLICY_URL
@@ -170,7 +170,7 @@ class ScreenAccessibilityTest {
 
     @Test
     fun settingsScreen_andDialogs_passAccessibilityChecks() {
-        var privacyPolicyClicks = 0
+        var aboutClicks = 0
         rule.setContent {
             MyApplicationTheme(themeMode = ThemeMode.AMOLED) {
                 SettingsScreen(
@@ -184,7 +184,7 @@ class ScreenAccessibilityTest {
                     onResetHighScore = {},
                     onBackPressed = {},
                     unlockedAchievements = setOf(Achievement.FirstWin.name, Achievement.Level10.name),
-                    onPrivacyPolicyClick = { privacyPolicyClicks++ }
+                    onAboutClick = { aboutClicks++ }
                 )
             }
         }
@@ -196,34 +196,48 @@ class ScreenAccessibilityTest {
         checkAllWindows()
         rule.onNodeWithText("Cancel").performClick()
 
-        // Privacy Policy is housed inside the About dialog, not as a top-level Settings card
+        // Privacy Policy is housed inside the dedicated About screen, not as a top-level Settings card
         rule.onNodeWithText("Privacy Policy").assertDoesNotExist()
 
-        // Open About dialog and verify dialog window + Privacy Policy link
-        rule.onNodeWithText("About").performScrollTo().performClick()
-        rule.onNodeWithText("About Memory Lights").assertIsDisplayed()
-        checkAllWindows()
-
-        rule.onNodeWithText("Privacy Policy").assertIsDisplayed().performClick()
-        assertEquals(1, privacyPolicyClicks)
+        // Tap About Memory Lights row and verify navigation callback
+        rule.onNodeWithText("About Memory Lights").performScrollTo().performClick()
+        assertEquals(1, aboutClicks)
         assertTrue(PRIVACY_POLICY_URL.startsWith("https://"))
     }
 
     @Test
-    fun aboutDialog_darkTheme_passesAccessibilityChecks() {
+    fun aboutScreen_darkTheme_passesAccessibilityChecks() {
         var privacyPolicyClicks = 0
+        var rateClicks = 0
         rule.setContent {
             MyApplicationTheme(themeMode = ThemeMode.DARK) {
-                AboutDialog(
-                    versionInfo = "1.0.3 (4)",
-                    onDismiss = {},
-                    onPrivacyPolicyClick = { privacyPolicyClicks++ }
+                AboutScreen(
+                    onNavigateBack = {},
+                    versionInfo = "1.1.0 (13)",
+                    onOpenPrivacyPolicy = {
+                        privacyPolicyClicks++
+                        true
+                    },
+                    onRateApp = {
+                        rateClicks++
+                        true
+                    }
                 )
             }
         }
         checkAllWindows()
-        rule.onNodeWithText("Privacy Policy").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Memory Lights").assertIsDisplayed()
+        rule.onNodeWithText("Version 1.1.0 (13)").assertIsDisplayed()
+        rule.onNodeWithText("Offline \u00B7 Ad-free \u00B7 No data collected").assertIsDisplayed()
+        rule.onNodeWithText("Privacy Policy").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, privacyPolicyClicks)
+        rule.onNodeWithText("Rate on Google Play").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(1, rateClicks)
+        rule.onNodeWithText("Open-source licenses").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Open-Source Licenses").assertIsDisplayed()
+        checkAllWindows()
+        rule.onNodeWithText("Close").performClick()
+        rule.onNodeWithText("Happy Puppy Apps").performScrollTo().assertIsDisplayed()
     }
 
     @Test

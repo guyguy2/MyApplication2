@@ -41,6 +41,7 @@ val LightCelebrationParticleColors = listOf(
 val LocalCelebrationParticleColors = staticCompositionLocalOf { CelebrationParticleColors }
 val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
+val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
 /**
  * Semantic accent colors for Statistics cards, Settings icons, and in-game
