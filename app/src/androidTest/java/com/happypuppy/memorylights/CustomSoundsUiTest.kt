@@ -109,7 +109,7 @@ class CustomSoundsUiTest {
         }
 
         rule.onNodeWithText("My Custom Sounds").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Edit").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("Edit custom sounds").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, editClicks)
 
         rule.onNodeWithText("My Custom Sounds").performClick()

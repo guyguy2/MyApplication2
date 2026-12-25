@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +40,7 @@ import com.happypuppy.memorylights.resources.action_back
 import com.happypuppy.memorylights.resources.action_cancel
 import com.happypuppy.memorylights.resources.action_reset
 import com.happypuppy.memorylights.resources.counter_0_24px
-import com.happypuppy.memorylights.resources.custom_sounds_edit
+import com.happypuppy.memorylights.resources.custom_sounds_edit_cd
 import com.happypuppy.memorylights.resources.happy_puppy_logo_badge
 import com.happypuppy.memorylights.resources.music_note_24px
 import com.happypuppy.memorylights.resources.reset_high_score_body
@@ -574,11 +575,14 @@ fun SoundPackOption(
 
         if (onEditClick != null && isAvailable) {
             Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(
+            FilledTonalIconButton(
                 onClick = onEditClick,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                modifier = Modifier.size(48.dp)
             ) {
-                Text(text = stringResource(Res.string.custom_sounds_edit))
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = stringResource(Res.string.custom_sounds_edit_cd)
+                )
             }
         }
 

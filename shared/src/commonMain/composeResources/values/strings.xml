@@ -213,6 +213,7 @@
     <!-- Custom Sounds Studio -->
     <string name="custom_sounds_title">My Custom Sounds</string>
     <string name="custom_sounds_edit">Edit</string>
+    <string name="custom_sounds_edit_cd">Edit custom sounds</string>
     <string name="custom_sounds_test_sequence">Test Sequence</string>
     <string name="custom_sounds_stop_test">Stop Test</string>
     <string name="custom_sounds_reset_all">Reset All</string>

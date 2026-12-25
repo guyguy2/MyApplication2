@@ -7,11 +7,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.happypuppy.memorylights.domain.enums.GameMode
@@ -183,7 +185,7 @@ fun GameModesScreen(
                 ToggleCard(
                     title = stringResource(Res.string.toggle_reverse_title),
                     description = stringResource(Res.string.toggle_reverse_summary),
-                    iconResId = Res.drawable.speed_24px,
+                    imageVector = Icons.AutoMirrored.Filled.Undo,
                     checked = reverseModeEnabled,
                     onToggle = toggleReverse
                 )
@@ -422,9 +424,10 @@ private fun GameModeCard(
 private fun ToggleCard(
     title: String,
     description: String,
-    iconResId: DrawableResource,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
+    iconResId: DrawableResource? = null,
+    imageVector: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurface
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -454,12 +457,21 @@ private fun ToggleCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(iconResId),
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(24.dp)
-            )
+            if (imageVector != null) {
+                Icon(
+                    imageVector = imageVector,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else if (iconResId != null) {
+                Icon(
+                    painter = painterResource(iconResId),
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.width(16.dp))
 
