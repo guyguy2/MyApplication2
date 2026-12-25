@@ -289,4 +289,50 @@ class Wave18UiTest {
             titleHeight <= 64.dp
         )
     }
+
+    @Test
+    fun topAppBar_titleScalesUpAt2xFontScaleWhenWidthAllows() {
+        var fontScale by mutableStateOf(1.0f)
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = fontScale)
+            ) {
+                MyApplicationTheme {
+                    Box(modifier = Modifier.size(width = 720.dp, height = 640.dp)) {
+                        SimonGameScreen(
+                            uiState = SimonGameUiState(
+                                gameState = GameState.WaitingToStart,
+                                soundsLoaded = true,
+                                sequence = listOf(SimonButton.GREEN)
+                            ),
+                            onButtonClick = { _, _ -> },
+                            onSettingsClick = {},
+                            onStartNewGame = {},
+                            onToggleSound = {},
+                            onToggleVibration = {}
+                        )
+                    }
+                }
+            }
+        }
+
+        val bounds1x = composeRule.onNodeWithText("Memory Lights").getUnclippedBoundsInRoot()
+        val height1x = bounds1x.bottom - bounds1x.top
+
+        composeRule.runOnIdle { fontScale = 2.0f }
+        composeRule.waitForIdle()
+
+        val bounds2x = composeRule.onNodeWithText("Memory Lights").getUnclippedBoundsInRoot()
+        val height2x = bounds2x.bottom - bounds2x.top
+
+        assertTrue(
+            "TopAppBar title height at 2.0x ($height2x) must exceed 1.0x ($height1x) when width allows",
+            height2x > height1x
+        )
+        assertTrue(
+            "TopAppBar title height at 2.0x ($height2x) must stay within 64.dp TopAppBar",
+            height2x <= 64.dp
+        )
+    }
 }

@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  * controls that tune *how* a run feels but don't change its rules:
  * Player Timeout and Color-Blind Mode (#35).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GameplayScreen(
     playerTimeoutSeconds: Int,
@@ -126,9 +126,10 @@ fun GameplayScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             listOf(5, 10, 15, 30).forEach { seconds ->
                                 FilterChip(
@@ -145,8 +146,7 @@ fun GameplayScreen(
                                         labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    ),
-                                    modifier = Modifier.weight(1f)
+                                    )
                                 )
                             }
                         }

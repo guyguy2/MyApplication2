@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -159,6 +160,7 @@ import androidx.compose.ui.tooling.preview.Preview
 object CustomSoundsScreenTags {
     const val SLOT_LIST = "custom_sounds_slot_list"
     const val ACTIVE_RECORDER_CARD = "custom_active_recorder_card"
+    const val RECORDER_RING = "custom_recorder_ring"
     const val LEVEL_METER = "custom_level_meter"
     const val NO_MIC_BANNER = "custom_no_mic_banner"
     const val MELODY_SWITCH = "custom_melody_switch"
@@ -760,6 +762,12 @@ private fun ActiveRecorderCard(
                 )
             }
         } else if (slot != null) {
+            val fontScale = LocalDensity.current.fontScale
+            val relocateTimer = fontScale >= 1.5f
+            val remainingText = stringResource(
+                Res.string.custom_sounds_recording_remaining,
+                formatFixedDecimal(remainingMs / 1000.0, 1)
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -771,9 +779,12 @@ private fun ActiveRecorderCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Remaining-time ring
+                    // Remaining-time ring; relocate numeric countdown out of the
+                    // 56.dp circle at fontScale >= 1.5f so text never clips or collides.
                     Box(
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier
+                            .size(if (relocateTimer) 48.dp else 56.dp)
+                            .testTag(CustomSoundsScreenTags.RECORDER_RING),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
@@ -783,17 +794,16 @@ private fun ActiveRecorderCard(
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             strokeWidth = 4.dp
                         )
-                        Text(
-                            text = stringResource(
-                                Res.string.custom_sounds_recording_remaining,
-                                formatFixedDecimal(remainingMs / 1000.0, 1)
-                            ),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1
-                        )
+                        if (!relocateTimer) {
+                            Text(
+                                text = remainingText,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1
+                            )
+                        }
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -805,6 +815,15 @@ private fun ActiveRecorderCard(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                        if (relocateTimer) {
+                            Text(
+                                text = remainingText,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                         Text(
                             text = stringResource(Res.string.custom_sounds_recording_hint),
                             style = MaterialTheme.typography.bodySmall,

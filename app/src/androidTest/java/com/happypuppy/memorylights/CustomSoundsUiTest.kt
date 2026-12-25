@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -284,6 +285,18 @@ class CustomSoundsUiTest {
         rule.onNodeWithTag(CustomSoundsScreenTags.NO_MIC_BANNER).assertIsDisplayed()
         rule.onNodeWithTag(CustomSoundsScreenTags.ACTIVE_RECORDER_CARD).assertIsDisplayed()
         rule.onNodeWithTag(CustomSoundsScreenTags.LEVEL_METER).assertIsDisplayed()
+
+        // At 2.0x font scale (>= 1.5f), timer text is relocated outside the recorder ring.
+        val ringBounds = rule.onNodeWithTag(CustomSoundsScreenTags.RECORDER_RING)
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        val timerBounds = rule.onNodeWithText("2.2s")
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "Relocated recorder timer (${timerBounds.left}) must clear recorder ring (${ringBounds.right}) at 2.0x fontScale",
+            timerBounds.left >= ringBounds.right
+        )
         checkAllWindows()
 
         list.performScrollToNode(hasText("Standard Pads"))

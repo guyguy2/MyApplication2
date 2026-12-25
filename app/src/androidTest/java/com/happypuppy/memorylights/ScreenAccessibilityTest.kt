@@ -4,6 +4,11 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -17,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -448,6 +454,131 @@ class ScreenAccessibilityTest {
         }
         rule.waitForIdle()
         assertEquals("Reduced motion should complete ParticleEffect immediately", 1, completions)
+    }
+
+    @Test
+    fun gameModesScreen_2xFontScale_filterChipsWrapAndPassAccessibilityChecks() {
+        var selectedMode = GameMode.CLASSIC
+        rule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f)
+            ) {
+                MyApplicationTheme(themeMode = ThemeMode.DARK) {
+                    Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                        GameModesScreen(
+                            difficultyEnabled = true,
+                            reverseModeEnabled = false,
+                            practiceModeEnabled = false,
+                            audioOnlyModeEnabled = false,
+                            memoryLightsPlusEnabled = false,
+                            dailyChallengeEnabled = false,
+                            dailyCompletedToday = false,
+                            dailyBestLevel = 0,
+                            gameMode = selectedMode,
+                            hasActiveGame = false,
+                            onDifficultyToggled = {},
+                            onReverseModeToggled = {},
+                            onPracticeModeToggled = {},
+                            onAudioOnlyModeToggled = {},
+                            onMemoryLightsPlusToggled = {},
+                            onDailyChallengeToggled = {},
+                            onGameModeSelected = { selectedMode = it },
+                            onBackPressed = {}
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Classic").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Speed Blitz").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(GameMode.SPEED_BLITZ, selectedMode)
+        checkAllWindows()
+    }
+
+    @Test
+    fun gameplayScreen_2xFontScale_timeoutChipsWrapAndPassAccessibilityChecks() {
+        var selectedTimeout = 10
+        rule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f)
+            ) {
+                MyApplicationTheme(themeMode = ThemeMode.AMOLED) {
+                    Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                        GameplayScreen(
+                            playerTimeoutSeconds = selectedTimeout,
+                            colorBlindModeEnabled = true,
+                            onPlayerTimeoutChanged = { selectedTimeout = it },
+                            onColorBlindModeToggled = {},
+                            onBackPressed = {}
+                        )
+                    }
+                }
+            }
+        }
+        listOf("5s", "10s", "15s", "30s").forEach { label ->
+            rule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
+        rule.onNodeWithText("30s").performClick()
+        assertEquals(30, selectedTimeout)
+        checkAllWindows()
+    }
+
+    @Test
+    fun settingsScreen_2xFontScale_resetFlowRowPassesAccessibilityChecks() {
+        rule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f)
+            ) {
+                MyApplicationTheme(themeMode = ThemeMode.AMOLED) {
+                    Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                        SettingsScreen(
+                            currentSoundPack = SoundPack.RETRO,
+                            themeMode = ThemeMode.AMOLED,
+                            onThemeModeChange = {},
+                            onGameModesClick = {},
+                            onGameplayClick = {},
+                            onSoundAndHapticsClick = {},
+                            onStatisticsClicked = {},
+                            onResetHighScore = {},
+                            onBackPressed = {},
+                            unlockedAchievements = setOf(Achievement.FirstWin.name)
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Reset Score & Statistics").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Reset").performScrollTo().assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun statisticsScreen_2xFontScale_flowRowsPassAccessibilityChecks() {
+        rule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f)
+            ) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
+                    Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                        StatisticsScreen(
+                            statistics = GameStatistics(gamesPlayed = 24, totalScore = 186, bestStreak = 6),
+                            currentHighScore = 15,
+                            unlockedAchievements = setOf(Achievement.FirstWin.name),
+                            onBackPressed = {}
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Games Played").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("24").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Average Score").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Reset").performScrollTo().assertIsDisplayed()
+        checkAllWindows()
     }
 }
 

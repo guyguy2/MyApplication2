@@ -265,6 +265,11 @@ class BrandColorSchemeTest {
         }
         (displayStyles + bodyStyles).forEach { (name, style) ->
             assertEquals("$name must leave color unspecified", Color.Unspecified, style.color)
+            assertTrue("$name must define explicit fontSize in sp", style.fontSize.isSp)
+            assertTrue(
+                "$name fontSize (${style.fontSize}) should be >= 12.sp",
+                style.fontSize.value >= 12f
+            )
             assertTrue("$name must define explicit lineHeight in sp", style.lineHeight.isSp)
             assertTrue("$name must define explicit letterSpacing in sp", style.letterSpacing.isSp)
             assertTrue(
@@ -272,16 +277,28 @@ class BrandColorSchemeTest {
                 style.lineHeight.value >= style.fontSize.value * 1.15f
             )
         }
+        assertTrue(
+            "labelLarge fontSize (${Typography.labelLarge.fontSize}) should be >= 14.sp",
+            Typography.labelLarge.fontSize.value >= 14f
+        )
+        assertTrue(
+            "labelLarge lineHeight (${Typography.labelLarge.lineHeight}) should be >= 20.sp",
+            Typography.labelLarge.lineHeight.value >= 20f
+        )
         listOf(
-            Typography.bodyLarge,
-            Typography.bodyMedium,
-            Typography.bodySmall,
-            Typography.labelLarge,
-            Typography.labelMedium,
-            Typography.labelSmall,
-        ).forEach { style ->
+            "bodyLarge" to Typography.bodyLarge,
+            "bodyMedium" to Typography.bodyMedium,
+            "bodySmall" to Typography.bodySmall,
+            "labelLarge" to Typography.labelLarge,
+            "labelMedium" to Typography.labelMedium,
+            "labelSmall" to Typography.labelSmall,
+        ).forEach { (name, style) ->
             val weight = style.fontWeight?.weight ?: FontWeight.Normal.weight
-            assertTrue("Dark-mode body/label weight ($weight) should be >= 400", weight >= 400)
+            assertTrue("Dark-mode $name weight ($weight) should be >= 400", weight >= 400)
+            assertTrue(
+                "$name lineHeight (${style.lineHeight}) should be >= 1.20x fontSize (${style.fontSize})",
+                style.lineHeight.value >= style.fontSize.value * 1.20f
+            )
         }
     }
 }

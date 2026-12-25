@@ -81,7 +81,7 @@ import androidx.compose.ui.tooling.preview.Preview
  * Statistics / About); global utilities live directly here so they remain
  * one tap away.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     currentSoundPack: SoundPack,
@@ -226,33 +226,40 @@ fun SettingsScreen(
                 // the destructive dialog so users can scroll/scan the card without
                 // accidentally firing it.
                 SettingsCard {
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.counter_0_24px),
-                            contentDescription = null,
-                            tint = accents.resetWarning,
-                            modifier = Modifier.size(24.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(Res.string.settings_reset_title),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.bodyLarge
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.counter_0_24px),
+                                contentDescription = null,
+                                tint = accents.resetWarning,
+                                modifier = Modifier.size(24.dp)
                             )
 
-                            Text(
-                                text = stringResource(Res.string.settings_reset_summary),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = stringResource(Res.string.settings_reset_title),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+
+                                Text(
+                                    text = stringResource(Res.string.settings_reset_summary),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                         }
 
                         TextButton(

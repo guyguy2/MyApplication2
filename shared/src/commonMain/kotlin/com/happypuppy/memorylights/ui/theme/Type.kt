@@ -164,8 +164,8 @@ fun createAppTypography(
     labelLarge = TextStyle(
         fontFamily = bodyFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         letterSpacing = 0.15.sp,
     ),
     labelMedium = TextStyle(
@@ -178,7 +178,7 @@ fun createAppTypography(
     labelSmall = TextStyle(
         fontFamily = bodyFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.4.sp,
     ),

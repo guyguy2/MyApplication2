@@ -42,7 +42,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.happypuppy.memorylights.domain.GameConstants
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.happypuppy.memorylights.domain.enums.GameMode
@@ -391,7 +390,6 @@ fun SimonGameScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
                     val titleStyle = MaterialTheme.typography.titleLarge.copy(
                         lineHeight = TextUnit.Unspecified
                     )
@@ -399,12 +397,11 @@ fun SimonGameScreen(
                         text = stringResource(Res.string.app_name),
                         style = titleStyle,
                         autoSize = TextAutoSize.StepBased(
-                            minFontSize = (14f / fontScale).sp,
-                            maxFontSize = (22f / fontScale).sp,
+                            minFontSize = 14.sp,
+                            maxFontSize = 22.sp,
                             stepSize = 1.sp,
                         ),
                         maxLines = 1,
-                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -892,7 +889,7 @@ private fun SixTileWaitingAffordance(
                 Text(
                     text = stringResource(Res.string.game_start),
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
@@ -901,6 +898,7 @@ private fun SixTileWaitingAffordance(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SixTileGameOverSummary(
     gameMode: GameMode,
@@ -931,9 +929,10 @@ private fun SixTileGameOverSummary(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.testTag(GameScreenTags.SIX_TILE_GAME_OVER_SUMMARY)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(
@@ -943,7 +942,7 @@ private fun SixTileGameOverSummary(
                     fontWeight = FontWeight.Bold,
                     fontFeatureSettings = "tnum"
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (bestText != null) {
@@ -959,7 +958,7 @@ private fun SixTileGameOverSummary(
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
