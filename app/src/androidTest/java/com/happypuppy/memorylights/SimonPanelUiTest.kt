@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,8 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.happypuppy.memorylights.domain.enums.ColorBlindShape
 import com.happypuppy.memorylights.domain.enums.SimonButton
+import com.happypuppy.memorylights.domain.enums.SoundPack
 import com.happypuppy.memorylights.domain.enums.ThemeMode
+import com.happypuppy.memorylights.domain.model.GameState
+import com.happypuppy.memorylights.domain.model.SimonGameUiState
 import com.happypuppy.memorylights.ui.components.SimonPanel
+import com.happypuppy.memorylights.ui.screens.SimonGameScreen
+import com.happypuppy.memorylights.ui.theme.LocalRecompositionObserver
 import com.happypuppy.memorylights.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,5 +133,118 @@ class SimonPanelUiTest {
             rule.waitForIdle()
             rule.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         }
+    }
+
+    @Test
+    fun waitingToStart_idleCtaPulse_doesNotRecomposeGameScreenPerFrame() {
+        var screenRecompositions = 0
+        rule.mainClock.autoAdvance = false
+
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalRecompositionObserver provides { tag ->
+                    if (tag == "SimonGameScreen") {
+                        screenRecompositions++
+                    }
+                }
+            ) {
+                MyApplicationTheme(
+                    themeMode = ThemeMode.AMOLED,
+                    reducedMotionOverride = false
+                ) {
+                    SimonGameScreen(
+                        uiState = SimonGameUiState(
+                            gameState = GameState.WaitingToStart,
+                            soundsLoaded = true,
+                            highScore4Button = 12,
+                            currentSoundPack = SoundPack.STANDARD
+                        ),
+                        onButtonClick = { _, _ -> },
+                        onSettingsClick = {},
+                        onStartNewGame = {},
+                        onToggleSound = {},
+                        onToggleVibration = {}
+                    )
+                }
+            }
+        }
+
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+        val countAfterInitial = screenRecompositions
+        assertTrue("Expected initial SimonGameScreen composition", countAfterInitial >= 1)
+
+        // Advance ~500ms (30 frames at ~16ms) while the idle CTA pulse runs.
+        repeat(30) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+
+        assertEquals(
+            "Idle CTA pulse must not recompose SimonGameScreen per animation frame",
+            countAfterInitial,
+            screenRecompositions
+        )
+    }
+
+    @Test
+    fun glowAndTapWaveAnimations_doNotRecomposeSimonPanelPerFrame() {
+        var panelRecompositions = 0
+        var isLit by mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalRecompositionObserver provides { tag ->
+                    if (tag == "SimonPanel") {
+                        panelRecompositions++
+                    }
+                }
+            ) {
+                MyApplicationTheme(
+                    themeMode = ThemeMode.AMOLED,
+                    reducedMotionOverride = false
+                ) {
+                    SimonPanel(
+                        color = SimonButton.GREEN.color,
+                        colorName = "Green",
+                        isLit = isLit,
+                        modifier = androidx.compose.ui.Modifier.size(140.dp)
+                    )
+                }
+            }
+        }
+
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+
+        // Trigger glowAnim by lighting the panel and pump 1 frame to apply state + launch animation.
+        rule.runOnIdle { isLit = true }
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        val countAfterLit = panelRecompositions
+
+        repeat(10) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+        assertEquals(
+            "glowAnim frames must not recompose SimonPanel",
+            countAfterLit,
+            panelRecompositions
+        )
+
+        // Trigger tapWaveAnim via tap and let tapWaveTrigger++ recompose once to start animation.
+        rule.onNodeWithContentDescription("Green button").performTouchInput {
+            down(center)
+            up()
+        }
+        repeat(2) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+        val countAfterTap = panelRecompositions
+
+        repeat(15) { rule.mainClock.advanceTimeByFrame() }
+        rule.waitForIdle()
+        assertEquals(
+            "tapWaveAnim frames must not recompose SimonPanel",
+            countAfterTap,
+            panelRecompositions
+        )
     }
 }

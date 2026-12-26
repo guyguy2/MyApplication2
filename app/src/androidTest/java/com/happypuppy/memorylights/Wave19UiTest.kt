@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,10 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowInsets as WindowInsetsOverride
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -30,6 +32,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import com.happypuppy.memorylights.domain.enums.GameMode
 import com.happypuppy.memorylights.domain.enums.SimonButton
 import com.happypuppy.memorylights.domain.enums.SoundPack
@@ -372,7 +376,7 @@ class Wave19UiTest {
                         Box(
                             modifier = Modifier
                                 .size(currentSize)
-                                .consumeWindowInsets(WindowInsets.systemBars)
+                                .consumeWindowInsets(WindowInsets.safeDrawing)
                         ) {
                             SimonGameScreen(
                                 uiState = currentUiState,
@@ -460,5 +464,79 @@ class Wave19UiTest {
                 summaryBounds.bottom <= newGameBounds.top
             )
         }
+    }
+
+    @Test
+    fun safeDrawingInsets_keepButtonGridInsideBottomAndHorizontalCutouts() {
+        val topInset = 24.dp
+        val bottomInset = 48.dp
+        val horizontalInset = 40.dp
+
+        composeRule.setContent {
+            val density = LocalDensity.current
+            val topPx = with(density) { topInset.roundToPx() }
+            val bottomPx = with(density) { bottomInset.roundToPx() }
+            val horizontalPx = with(density) { horizontalInset.roundToPx() }
+            val overrideInsets = WindowInsetsCompat.Builder()
+                .setInsets(
+                    WindowInsetsCompat.Type.statusBars(),
+                    Insets.of(0, topPx, 0, 0)
+                )
+                .setInsets(
+                    WindowInsetsCompat.Type.navigationBars(),
+                    Insets.of(0, 0, 0, bottomPx)
+                )
+                .setInsets(
+                    WindowInsetsCompat.Type.displayCutout(),
+                    Insets.of(horizontalPx, 0, horizontalPx, 0)
+                )
+                .build()
+
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowInsetsOverride(overrideInsets)
+            ) {
+                MyApplicationTheme {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 360.dp, height = 640.dp)
+                            .testTag("safe_drawing_host")
+                    ) {
+                        SimonGameScreen(
+                            uiState = SimonGameUiState(
+                                gameState = GameState.WaitingToStart,
+                                soundsLoaded = true,
+                                highScore4Button = 8,
+                                currentSoundPack = SoundPack.STANDARD
+                            ),
+                            onButtonClick = { _, _ -> },
+                            onSettingsClick = {},
+                            onStartNewGame = {},
+                            onToggleSound = {},
+                            onToggleVibration = {}
+                        )
+                    }
+                }
+            }
+        }
+
+        val hostBounds = composeRule.onNodeWithTag("safe_drawing_host").getUnclippedBoundsInRoot()
+        val gridBounds = composeRule.onNodeWithTag(GameScreenTags.SIMON_BUTTON_GRID).getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "SIMON_BUTTON_GRID top (${gridBounds.top}) must clear top inset ($topInset from ${hostBounds.top})",
+            gridBounds.top >= hostBounds.top + topInset
+        )
+        assertTrue(
+            "SIMON_BUTTON_GRID bottom (${gridBounds.bottom}) must clear bottom nav inset ($bottomInset from ${hostBounds.bottom})",
+            gridBounds.bottom <= hostBounds.bottom - bottomInset
+        )
+        assertTrue(
+            "SIMON_BUTTON_GRID left (${gridBounds.left}) must clear left cutout ($horizontalInset from ${hostBounds.left})",
+            gridBounds.left >= hostBounds.left + horizontalInset
+        )
+        assertTrue(
+            "SIMON_BUTTON_GRID right (${gridBounds.right}) must clear right cutout ($horizontalInset from ${hostBounds.right})",
+            gridBounds.right <= hostBounds.right - horizontalInset
+        )
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,9 +53,8 @@ import org.jetbrains.compose.resources.stringResource
  * buttons collapse into a single horizontal [FlowRow] with tighter bottom padding
  * so they clear the `110.dp` center disc without overlapping "Play Again".
  *
- * `navigationBarsPadding()` keeps the action cluster clear of the system
- * navigation/gesture bar without pushing the background game panels off
- * edge-to-edge.
+ * Safe-area padding (navigation bar and display cutouts) is supplied by the
+ * parent Scaffold via `WindowInsets.safeDrawing`.
  *
  * Animations: fades + 0.9 scale-in on entry, plain fadeOut on exit.
  */
@@ -89,9 +87,7 @@ fun ReplayShareButtons(
         modifier = modifier.fillMaxSize()
     ) {
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.BottomCenter
         ) {
             val useCompactRow = maxWidth > maxHeight || maxHeight < 480.dp

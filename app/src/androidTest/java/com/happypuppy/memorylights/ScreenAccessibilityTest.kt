@@ -7,11 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -578,6 +584,51 @@ class ScreenAccessibilityTest {
         rule.onNodeWithText("24").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Average Score").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Reset").performScrollTo().assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun levelUpIntoShowingSequence_preservesLiveRegionAnnouncement() {
+        var uiState by mutableStateOf(
+            SimonGameUiState(
+                gameState = GameState.PlayerRepeating,
+                soundsLoaded = true,
+                level = 1,
+                sequence = listOf(SimonButton.GREEN),
+                playerSequence = listOf(SimonButton.GREEN)
+            )
+        )
+
+        rule.setContent {
+            MyApplicationTheme(themeMode = ThemeMode.AMOLED) {
+                SimonGameScreen(
+                    uiState = uiState,
+                    onButtonClick = { _, _ -> },
+                    onSettingsClick = {},
+                    onStartNewGame = {},
+                    onToggleSound = {},
+                    onToggleVibration = {}
+                )
+            }
+        }
+        rule.waitForIdle()
+
+        // Atomic transition to (level = 2, ShowingSequence) must preserve "Level 2"
+        // on the permanently mounted liveRegion node for TalkBack.
+        rule.runOnIdle {
+            uiState = uiState.copy(
+                level = 2,
+                gameState = GameState.ShowingSequence,
+                sequence = listOf(SimonButton.GREEN, SimonButton.RED),
+                playerSequence = emptyList()
+            )
+        }
+        rule.waitForIdle()
+
+        val liveRegionNode = rule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        )
+        liveRegionNode.assert(hasContentDescription("Level 2", substring = true))
         checkAllWindows()
     }
 }

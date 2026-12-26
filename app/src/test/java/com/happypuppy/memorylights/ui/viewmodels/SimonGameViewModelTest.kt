@@ -14,6 +14,7 @@ import com.happypuppy.memorylights.domain.enums.ThemeMode
 import com.happypuppy.memorylights.domain.model.Achievement
 import com.happypuppy.memorylights.domain.model.GameState
 import com.happypuppy.memorylights.domain.model.GameStatistics
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -1462,5 +1463,184 @@ class SimonGameViewModelTest {
             verify { soundManager.setCustomFallbackPack(SoundPack.FUNNY) }
             verify { soundManager.setOneSoundMelodyEnabled(true) }
             verify { soundManager.setSoundPack(SoundPack.CUSTOM) }
+        }
+
+    // F2: activeSequenceJob must remain tracked after startup and level-advance transitions into showSequence().
+
+    @Test
+    fun `showSettings cancels level 1 showSequence after startup animation`() =
+        runTest(testDispatcher.scheduler) {
+            val vm = createViewModel()
+            // Startup takes 500 + 4*(300 + 150) + 500 = 2800ms; level 1 showSequence runs from 2800ms to 4300ms.
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+            assertEquals(1, vm.uiState.value.level)
+
+            vm.showSettings()
+            clearMocks(soundManager, answers = false)
+
+            advanceTimeBy(15_000)
+            runCurrent()
+
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+            verify(exactly = 0) { soundManager.playSound(any(), any()) }
+        }
+
+    @Test
+    fun `showSettings cancels level 2 showSequence after advanceToNextLevel`() =
+        runTest(testDispatcher.scheduler) {
+            val vm = createViewModel()
+            advanceToPlayerTurn()
+            assertEquals(1, vm.uiState.value.level)
+
+            // Complete level 1; LEVEL_ADVANCE_DELAY_MS is 1000ms before level 2 showSequence begins.
+            vm.tap(vm.uiState.value.sequence[0])
+            advanceTimeBy(1_200)
+            runCurrent()
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+            assertEquals(2, vm.uiState.value.level)
+
+            vm.showSettings()
+            clearMocks(soundManager, answers = false)
+
+            advanceTimeBy(15_000)
+            runCurrent()
+
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+            verify(exactly = 0) { soundManager.playSound(any(), any()) }
+        }
+
+    // F3: interrupting startup must not leave hasPlayedStartupAnimation stuck false.
+
+    @Test
+    fun `interrupting startup with showSettings still starts game on return and replays later settings detours`() =
+        runTest(testDispatcher.scheduler) {
+            val vm = createViewModel()
+            // Interrupt mid-startup (after 500ms initial delay, while a button is lit).
+            advanceTimeBy(800)
+            runCurrent()
+            assertEquals(GameState.WaitingToStart, vm.uiState.value.gameState)
+
+            vm.showSettings()
+            assertNull(vm.uiState.value.currentlyLit)
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(GameState.WaitingToStart, vm.uiState.value.gameState)
+            assertTrue(vm.uiState.value.sequence.isEmpty())
+
+            // Returning from Settings starts the first game cleanly.
+            vm.onReturnToGame()
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+            assertEquals(1, vm.uiState.value.sequence.size)
+
+            // Enter Settings again during level 2 ShowingSequence, then return and verify replay completes.
+            vm.tap(vm.uiState.value.sequence[0])
+            advanceTimeBy(1_200)
+            runCurrent()
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+            assertEquals(2, vm.uiState.value.level)
+
+            vm.showSettings()
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(GameState.ShowingSequence, vm.uiState.value.gameState)
+
+            vm.onReturnToGame()
+            advanceTimeBy(4_000)
+            runCurrent()
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+            assertEquals(2, vm.uiState.value.level)
+        }
+
+    @Test
+    fun `showSettings before initial settings emit suppresses startup animation until return to game`() =
+        runTest(testDispatcher.scheduler) {
+            every { settingsRepository.settingsFlow } returns flow {
+                delay(500)
+                emit(AppSettings())
+            }
+            val vm = SimonGameViewModel(soundManager, statisticsRepository, settingsRepository)
+
+            vm.showSettings()
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(GameState.WaitingToStart, vm.uiState.value.gameState)
+            assertTrue(vm.uiState.value.sequence.isEmpty())
+
+            vm.onReturnToGame()
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+            assertEquals(1, vm.uiState.value.sequence.size)
+        }
+
+    // F4: activePresses must not leak held pads across backgrounding, settings, or pause.
+
+    @Test
+    fun `backgrounding while holding a pad does not soft-lock subsequent presses after foreground`() =
+        runTest(testDispatcher.scheduler) {
+            val vm = createViewModel()
+            advanceToPlayerTurn()
+
+            // Reach level 2 so pressing sequence[0] keeps the game in PlayerRepeating.
+            vm.tap(vm.uiState.value.sequence[0])
+            advanceTimeBy(4_000)
+            runCurrent()
+            assertEquals(2, vm.uiState.value.level)
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+
+            val seq = vm.uiState.value.sequence
+            // Hold first pad without releasing.
+            vm.onButtonClick(seq[0], isPress = true)
+            assertEquals(1, vm.uiState.value.playerSequence.size)
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+
+            clearMocks(soundManager, answers = false)
+
+            // App backgrounds while pad is still held, then Compose delivers pointer-cancel release.
+            vm.onAppBackground()
+            vm.onButtonClick(seq[0], isPress = false)
+            verify(exactly = 0) { soundManager.playButtonReleaseHaptic() }
+
+            // Return to foreground and tap the second button; run must advance to level 3.
+            vm.onAppForeground()
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+            vm.tap(seq[1])
+            advanceTimeBy(6_000)
+            runCurrent()
+
+            assertEquals(3, vm.uiState.value.level)
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+        }
+
+    @Test
+    fun `pauseGame while holding a pad clears activePresses so resume accepts next tap`() =
+        runTest(testDispatcher.scheduler) {
+            val vm = createViewModel()
+            advanceToPlayerTurn()
+
+            vm.tap(vm.uiState.value.sequence[0])
+            advanceTimeBy(4_000)
+            runCurrent()
+            assertEquals(2, vm.uiState.value.level)
+
+            val seq = vm.uiState.value.sequence
+            vm.onButtonClick(seq[0], isPress = true)
+            assertEquals(1, vm.uiState.value.playerSequence.size)
+
+            vm.pauseGame()
+            assertEquals(GameState.Paused, vm.uiState.value.gameState)
+            vm.resumeGame()
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
+
+            vm.tap(seq[1])
+            advanceTimeBy(6_000)
+            runCurrent()
+
+            assertEquals(3, vm.uiState.value.level)
+            assertEquals(GameState.PlayerRepeating, vm.uiState.value.gameState)
         }
 }

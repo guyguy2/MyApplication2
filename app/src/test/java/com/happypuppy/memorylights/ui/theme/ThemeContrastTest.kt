@@ -100,6 +100,19 @@ class ThemeContrastTest {
             assertNonTextOrLargeContrast("$name $stopName/surface", fg, s.surface)
             assertNonTextOrLargeContrast("$name $stopName/surfaceContainerLow", fg, s.surfaceContainerLow)
         }
+
+        // countdownAmber is also used for text on elevated warning surfaces and HudStatusPill
+        assertTextContrast(
+            "$name countdownAmber/surfaceContainerHigh",
+            accents.countdownAmber,
+            s.surfaceContainerHigh
+        )
+        val hudStatusPillBg = s.onSurface.copy(alpha = 0.08f).compositeOver(s.surfaceContainerLow)
+        assertTextContrast(
+            "$name countdownAmber/hudStatusPill",
+            accents.countdownAmber,
+            hudStatusPillBg
+        )
     }
 
     @Test

@@ -75,6 +75,7 @@ import com.happypuppy.memorylights.platform.ScoreSharer
 import com.happypuppy.memorylights.platform.ShareCardStrings
 import com.happypuppy.memorylights.platform.currentEpochDay
 import com.happypuppy.memorylights.ui.theme.LocalGameAccentColors
+import com.happypuppy.memorylights.ui.theme.LocalRecompositionObserver
 import com.happypuppy.memorylights.ui.theme.LocalReducedMotion
 import com.happypuppy.memorylights.ui.theme.MyApplicationTheme
 import com.happypuppy.memorylights.ui.viewmodels.CustomSoundsViewModel
@@ -282,6 +283,10 @@ fun SimonGameScreen(
     onClearParticleEffects: (() -> Unit)? = null,
     unlockEvents: Flow<List<Achievement>> = emptyFlow()
 ) {
+    LocalRecompositionObserver.current?.let { observer ->
+        SideEffect { observer("SimonGameScreen") }
+    }
+
     // Single source of truth for which buttons are physically pressed (for UI feedback only)
     var localPressedButtons by remember { mutableStateOf(mapOf<SimonButton, Boolean>()) }
 
@@ -296,31 +301,19 @@ fun SimonGameScreen(
     // Polite live-region text for TalkBack/VoiceOver announcements.
     var liveAnnouncement by remember { mutableStateOf("") }
 
-    // Announce level changes (skip initial level 1 on game start)
+    // Announce level and game state transitions in one effect so a level-up
+    // into ShowingSequence is not cleared before TalkBack reads it.
     var previousLevel by remember { mutableIntStateOf(0) }
-    LaunchedEffect(uiState.level) {
-        if (previousLevel > 0 && uiState.level > previousLevel) {
-            liveAnnouncement = getString(Res.string.a11y_level_announce, uiState.level)
-        }
+    LaunchedEffect(uiState.gameState, uiState.level) {
+        val leveledUp = previousLevel > 0 && uiState.level > previousLevel
         previousLevel = uiState.level
-    }
-
-    // Announce game state changes
-    LaunchedEffect(uiState.gameState) {
-        when (uiState.gameState) {
-            GameState.PlayerRepeating -> {
-                liveAnnouncement = getString(Res.string.a11y_your_turn)
-            }
-            GameState.GameOver -> {
-                liveAnnouncement = getString(Res.string.a11y_game_over_level, uiState.level)
-            }
-            GameState.Paused -> {
-                liveAnnouncement = getString(Res.string.a11y_paused)
-            }
-            GameState.ShowingSequence,
-            GameState.WaitingToStart -> {
-                liveAnnouncement = ""
-            }
+        liveAnnouncement = when {
+            leveledUp -> getString(Res.string.a11y_level_announce, uiState.level)
+            uiState.gameState == GameState.PlayerRepeating -> getString(Res.string.a11y_your_turn)
+            uiState.gameState == GameState.GameOver -> getString(Res.string.a11y_game_over_level, uiState.level)
+            uiState.gameState == GameState.Paused -> getString(Res.string.a11y_paused)
+            uiState.gameState == GameState.WaitingToStart -> ""
+            else -> liveAnnouncement
         }
     }
 
@@ -370,11 +363,11 @@ fun SimonGameScreen(
 
     val isIdleTappable = uiState.gameState == GameState.GameOver ||
         uiState.gameState == GameState.WaitingToStart
-    val ctaScale = if (reducedMotion || !isIdleTappable) {
-        1f
+    val ctaScaleProvider: () -> Float = if (reducedMotion || !isIdleTappable) {
+        remember { { 1f } }
     } else {
         val pulseTransition = rememberInfiniteTransition(label = "ctaPulse")
-        val animatedScale by pulseTransition.animateFloat(
+        val animatedScaleState = pulseTransition.animateFloat(
             initialValue = 1.0f,
             targetValue = 1.05f,
             animationSpec = infiniteRepeatable(
@@ -383,10 +376,11 @@ fun SimonGameScreen(
             ),
             label = "ctaScalePulse"
         )
-        animatedScale
+        remember(animatedScaleState) { { animatedScaleState.value } }
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = {
@@ -480,19 +474,17 @@ fun SimonGameScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding()),
+                .padding(paddingValues),
             contentAlignment = Alignment.Center
         ) {
-            if (liveAnnouncement.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .size(1.dp)
-                        .semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            contentDescription = liveAnnouncement
-                        }
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .size(1.dp)
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = liveAnnouncement
+                    }
+            )
             // Option A layout: width-capped Column with Top HUD/Metadata Strip + Play Board.
             Column(
                 modifier = Modifier
@@ -569,10 +561,11 @@ fun SimonGameScreen(
                                 .size(104.dp)
                                 .zIndex(3f)
                                 .testTag(GameScreenTags.CENTER_DISC)
-                                .graphicsLayer(
-                                    scaleX = if (canTapDiscToStart) ctaScale else 1f,
-                                    scaleY = if (canTapDiscToStart) ctaScale else 1f
-                                )
+                                .graphicsLayer {
+                                    val s = if (canTapDiscToStart) ctaScaleProvider() else 1f
+                                    scaleX = s
+                                    scaleY = s
+                                }
                                 .then(
                                     if (canTapDiscToStart) {
                                         Modifier
@@ -627,7 +620,7 @@ fun SimonGameScreen(
                         SixTileWaitingAffordance(
                             soundsLoaded = uiState.soundsLoaded,
                             soundLoadError = uiState.soundLoadError,
-                            ctaScale = ctaScale,
+                            ctaScaleProvider = ctaScaleProvider,
                             onStartNewGame = onStartNewGame,
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -799,7 +792,7 @@ fun SimonGameScreen(
 private fun SixTileWaitingAffordance(
     soundsLoaded: Boolean,
     soundLoadError: String?,
-    ctaScale: Float,
+    ctaScaleProvider: () -> Float,
     onStartNewGame: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -878,7 +871,11 @@ private fun SixTileWaitingAffordance(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 148.dp, minHeight = 52.dp)
                     .testTag(GameScreenTags.SIX_TILE_START_CTA)
-                    .graphicsLayer(scaleX = ctaScale, scaleY = ctaScale)
+                    .graphicsLayer {
+                        val s = ctaScaleProvider()
+                        scaleX = s
+                        scaleY = s
+                    }
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.play_arrow_24px),

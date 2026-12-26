@@ -380,16 +380,14 @@ fun CustomSoundsScreen(
                 .padding(paddingValues),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (liveAnnouncement.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .size(1.dp)
-                        .semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            contentDescription = liveAnnouncement
-                        }
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .size(1.dp)
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = liveAnnouncement
+                    }
+            )
 
             LazyColumn(
                 modifier = Modifier

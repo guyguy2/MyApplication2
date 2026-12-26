@@ -144,10 +144,15 @@ class SimonGameViewModel(
         viewModelScope.launch {
             loadInitialSettings()
 
-            // Play startup animation once when app starts, then start the game
-            playStartupAnimation {
+            if (isInSettings) {
                 hasPlayedStartupAnimation = true
-                initializeNewGame()
+                previousGameState = GameState.WaitingToStart
+            } else {
+                // Play startup animation once when app starts, then start the game
+                playStartupAnimation {
+                    hasPlayedStartupAnimation = true
+                    if (!isInSettings) initializeNewGame()
+                }
             }
         }
     }
@@ -241,12 +246,15 @@ class SimonGameViewModel(
 
         pauseBlitzClock()
 
+        hasPlayedStartupAnimation = true
         isInSettings = true
         previousGameState = _uiState.value.gameState
+        activePresses.clear()
 
         cancelTimeoutTimer()
         activeSequenceJob?.cancel()
         activeSequenceJob = null
+        _uiState.update { it.copy(currentlyLit = null) }
     }
 
     /**
@@ -419,6 +427,7 @@ class SimonGameViewModel(
             return
         }
         logD(TAG, "Pausing game")
+        activePresses.clear()
         cancelTimeoutTimer()
         pauseBlitzClock()
         _uiState.update { it.copy(
@@ -756,6 +765,7 @@ class SimonGameViewModel(
 
         // Cancel any active timers to prevent unexpected behavior
         cancelTimeoutTimer()
+        activePresses.clear()
         consecutivePracticeTimeouts = 0
 
         _uiState.update { currentState ->
@@ -834,6 +844,7 @@ class SimonGameViewModel(
     // Start a new game - public method called by UI
     fun startNewGame() {
         logD(TAG, "Starting new game")
+        hasPlayedStartupAnimation = true
         // Cancel any ongoing game over or high score text animations
         gameOverTextAnimationJob?.cancel()
         gameOverTextAnimationJob = null
@@ -906,11 +917,15 @@ class SimonGameViewModel(
             // Slight pause before starting the game
             delay(GameConstants.STARTUP_INITIAL_DELAY_MS)
 
+            // Clear the active job reference before delegating, since onComplete()
+            // launches showSequence() into activeSequenceJob.
+            val selfJob = coroutineContext[Job]
+            if (activeSequenceJob === selfJob) {
+                activeSequenceJob = null
+            }
+
             // Call the completion handler
             onComplete()
-
-            // Clear the active job reference
-            activeSequenceJob = null
         }
     }
 
@@ -1012,8 +1027,11 @@ class SimonGameViewModel(
             // Start the inactivity timeout timer
             startTimeoutTimer()
 
-            // Clear the active job reference since it's completed
-            activeSequenceJob = null
+            // Clear the active job reference only if it still points to this coroutine
+            val selfJob = coroutineContext[Job]
+            if (activeSequenceJob === selfJob) {
+                activeSequenceJob = null
+            }
         }
     }
 
@@ -1021,67 +1039,67 @@ class SimonGameViewModel(
     fun onButtonClick(button: SimonButton, isPress: Boolean) {
         logD(TAG, "Button ${if (isPress) "press" else "release"}: $button")
 
+        // Always allow release cleanup even while backgrounded so cancelled
+        // pointer gestures cannot leave a pad stuck in activePresses.
+        if (!isPress) {
+            if (activePresses.remove(button) && isAppInForeground) {
+                soundManager.playButtonReleaseHaptic()
+            }
+            return
+        }
+
         // Ignore button presses if app is in background
         if (!isAppInForeground) {
             logD(TAG, "App is in background, ignoring button press")
             return
         }
 
-        if (isPress) {
-            // Handle press event
+        // Ignore new presses when not in player repeating state
+        if (_uiState.value.gameState != GameState.PlayerRepeating) {
+            logD(TAG, "Button press ignored - not in PlayerRepeating state: ${_uiState.value.gameState}")
+            return
+        }
 
-            // Ignore new presses when not in player repeating state
-            if (_uiState.value.gameState != GameState.PlayerRepeating) {
-                logD(TAG, "Button press ignored - not in PlayerRepeating state: ${_uiState.value.gameState}")
-                return
-            }
+        // Ignore presses once the turn has already ended (miss or timeout)
+        if (isInputLocked) {
+            logD(TAG, "Button press ignored - turn already ended, waiting for game over / replay")
+            return
+        }
 
-            // Ignore presses once the turn has already ended (miss or timeout)
-            if (isInputLocked) {
-                logD(TAG, "Button press ignored - turn already ended, waiting for game over / replay")
-                return
-            }
+        // Check if this is the first button pressed in the current interaction
+        val isFirstButtonPressed = activePresses.isEmpty()
+        activePresses.add(button)
 
-            // Check if this is the first button pressed in the current interaction
-            val isFirstButtonPressed = activePresses.isEmpty()
-            activePresses.add(button)
+        // Only process game logic and play sound for the first button press
+        if (isFirstButtonPressed) {
+            consecutivePracticeTimeouts = 0
+            // Reset the timeout timer since the player has acted
+            resetTimeoutTimer()
 
-            // Only process game logic and play sound for the first button press
-            if (isFirstButtonPressed) {
-                consecutivePracticeTimeouts = 0
-                // Reset the timeout timer since the player has acted
-                resetTimeoutTimer()
+            // Add button to player's sequence
+            val updatedPlayerSequence = _uiState.value.playerSequence + button
+            _uiState.update { it.copy(
+                playerSequence = updatedPlayerSequence,
+                // Set the button as lit
+                currentlyLit = button,
+                // Hide YOUR TURN text when player starts pressing buttons
+                showYourTurnText = false
+            )}
 
-                // Add button to player's sequence
-                val updatedPlayerSequence = _uiState.value.playerSequence + button
-                _uiState.update { it.copy(
-                    playerSequence = updatedPlayerSequence,
-                    // Set the button as lit
-                    currentlyLit = button,
-                    // Hide YOUR TURN text when player starts pressing buttons
-                    showYourTurnText = false
-                )}
+            // Play the button sound
+            soundManager.playSound(button, isPlayerPressed = true)
 
-                // Play the button sound
-                soundManager.playSound(button, isPlayerPressed = true)
-
-                // Schedule turning off the light after a delay
-                viewModelScope.launch {
-                    delay(GameConstants.BUTTON_SOUND_DURATION_MS) // Match sound duration
-                    // Only clear if this button is still the current one lit
-                    if (_uiState.value.currentlyLit == button) {
-                        _uiState.update { it.copy(currentlyLit = null) }
-                    }
+            // Schedule turning off the light after a delay
+            viewModelScope.launch {
+                delay(GameConstants.BUTTON_SOUND_DURATION_MS) // Match sound duration
+                // Only clear if this button is still the current one lit
+                if (_uiState.value.currentlyLit == button) {
+                    _uiState.update { it.copy(currentlyLit = null) }
                 }
+            }
 
-                // Now check the sequence
-                checkSequenceMatch(updatedPlayerSequence)
-            }
-        } else {
-            // Handle button release event
-            if (activePresses.remove(button)) {
-                soundManager.playButtonReleaseHaptic()
-            }
+            // Now check the sequence
+            checkSequenceMatch(updatedPlayerSequence)
         }
     }
 
@@ -1270,8 +1288,11 @@ class SimonGameViewModel(
                 delay(GameConstants.GAME_OVER_FLASH_DURATION_MS)
             }
 
-            // Clear the job reference when done
-            activeSequenceJob = null
+            // Clear the job reference only if it still points to this coroutine
+            val selfJob = coroutineContext[Job]
+            if (activeSequenceJob === selfJob) {
+                activeSequenceJob = null
+            }
         }
     }
 
@@ -1333,15 +1354,18 @@ class SimonGameViewModel(
             }
             delay(GameConstants.LEVEL_ADVANCE_DELAY_MS - chimeDelayMs)
 
+            // Clear job reference before showSequence(), which stores its own job here
+            val selfJob = coroutineContext[Job]
+            if (activeSequenceJob === selfJob) {
+                activeSequenceJob = null
+            }
+
             // Check if app is still in foreground
             if (isAppInForeground) {
                 showSequence()
             } else {
                 logD(TAG, "App went to background before showing new sequence")
             }
-
-            // Clear job reference after showSequence (which sets its own reference)
-            activeSequenceJob = null
         }
     }
 
@@ -1731,6 +1755,8 @@ class SimonGameViewModel(
     fun onAppBackground() {
         logD(TAG, "onPause - App going to background")
         isAppInForeground = false
+        hasPlayedStartupAnimation = true
+        activePresses.clear()
 
         // A miss in progress is final: land its outcome before the state
         // below is captured, so onResume does not restore a dead turn.

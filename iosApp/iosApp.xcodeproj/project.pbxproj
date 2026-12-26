@@ -12,6 +12,7 @@
 		56B0305B5D3847FC6B326502 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */; };
 		6C29370F1A16076485C50A91 /* Sounds in Resources */ = {isa = PBXBuildFile; fileRef = B04A1ACDCA5BBF32134EFC7F /* Sounds */; };
 		AD3D12E77C91E10570F3A3D7 /* PersistenceSmokeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A62B4A381A49F30D3D1D0A8 /* PersistenceSmokeUITests.swift */; };
+		D4E5F6A7B8C90123456789AB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D4E5F6A7B8C90123456789AC /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +33,7 @@
 		B04A1ACDCA5BBF32134EFC7F /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sounds; path = iosApp/Resources/Sounds; sourceTree = SOURCE_ROOT; };
 		C117AD187833E2513BD2F553 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D4E5F6A7B8C90123456789AC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F543015C899423D4B01CEB2E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -43,6 +45,7 @@
 				CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */,
 				C117AD187833E2513BD2F553 /* Info.plist */,
 				668CECA83ACC03A83C85A623 /* iOSApp.swift */,
+				D4E5F6A7B8C90123456789AC /* PrivacyInfo.xcprivacy */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -165,6 +168,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */,
+				D4E5F6A7B8C90123456789AB /* PrivacyInfo.xcprivacy in Resources */,
 				6C29370F1A16076485C50A91 /* Sounds in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

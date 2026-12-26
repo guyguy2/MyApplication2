@@ -32,10 +32,39 @@ import java.util.concurrent.ConcurrentHashMap
  * - Graceful degradation: Falls back to haptic feedback when sounds fail
  * - Volume control: Supports master volume adjustment
  */
-class SimonSoundManager(
+class SimonSoundManager internal constructor(
     private val context: Context,
-    private val customSoundRepository: CustomSoundRepository? = null
+    private val customSoundRepository: CustomSoundRepository?,
+    soundPoolFactory: (AudioAttributes) -> SoundPool,
+    audioAttributesFactory: () -> AudioAttributes,
+    private val audioFocusRequestFactory: (AudioAttributes, AudioManager.OnAudioFocusChangeListener) -> AudioFocusRequest
 ) : ComponentCallbacks2, SoundEngine {
+
+    constructor(
+        context: Context,
+        customSoundRepository: CustomSoundRepository? = null
+    ) : this(
+        context = context,
+        customSoundRepository = customSoundRepository,
+        soundPoolFactory = { attributes ->
+            SoundPool.Builder()
+                .setMaxStreams(10)
+                .setAudioAttributes(attributes)
+                .build()
+        },
+        audioAttributesFactory = {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        },
+        audioFocusRequestFactory = { attributes, listener ->
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener(listener)
+                .build()
+        }
+    )
 
     enum class GameSfx(val resourceName: String) {
         PAD_CLICK("sfx_pad_click"),
@@ -133,14 +162,12 @@ class SimonSoundManager(
     }
 
     // Audio focus handling
-    private var hasAudioFocus = false
+    internal var hasAudioFocus = false
+        private set
     private val audioFocusRequest: AudioFocusRequest by lazy {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(audioAttributes)
-            .setOnAudioFocusChangeListener(audioFocusChangeListener)
-            .build()
+        audioFocusRequestFactory(audioAttributes, audioFocusChangeListener)
     }
-    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+    internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS -> {
                 Log.d(TAG, "Audio focus lost permanently")
@@ -150,7 +177,7 @@ class SimonSoundManager(
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 Log.d(TAG, "Audio focus lost transiently")
                 hasAudioFocus = false
-                pauseSounds()
+                pauseForTransientFocusLoss()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 Log.d(TAG, "Audio focus lost - ducking")
@@ -159,19 +186,18 @@ class SimonSoundManager(
             AudioManager.AUDIOFOCUS_GAIN -> {
                 Log.d(TAG, "Audio focus gained")
                 hasAudioFocus = true
-                resumeSounds()
+                isPaused = false
+                soundPool.autoResume()
             }
         }
     }
 
     // Audio attributes for game sounds
-    private val audioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_GAME)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-        .build()
+    private val audioAttributes = audioAttributesFactory()
 
     // Flag to track if sounds are paused when app is in background
-    private var isPaused = false
+    internal var isPaused = false
+        private set
 
     // Flag to track if sounds are muted
     private var isMuted = false
@@ -238,10 +264,7 @@ class SimonSoundManager(
         listAllRawResources()
 
         // Create a SoundPool optimized for short game sounds
-        soundPool = SoundPool.Builder()
-            .setMaxStreams(10)
-            .setAudioAttributes(audioAttributes)
-            .build()
+        soundPool = soundPoolFactory(audioAttributes)
 
         // Set up load listener to track sound loading status
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
@@ -836,6 +859,21 @@ class SimonSoundManager(
     }
 
     /**
+     * Pause sounds for transient audio focus loss without abandoning focus,
+     * so Android keeps this listener on the focus stack and delivers AUDIOFOCUS_GAIN.
+     */
+    private fun pauseForTransientFocusLoss() {
+        Log.d(TAG, "Pausing sounds for transient audio focus loss")
+        isPaused = true
+
+        // Stop any currently playing sounds
+        stopAllSounds()
+
+        // Auto-pause SoundPool without abandoning audio focus
+        soundPool.autoPause()
+    }
+
+    /**
      * Resume sounds
      * Called when app returns to foreground
      */
@@ -886,7 +924,7 @@ class SimonSoundManager(
         return vibrator.hasVibrator()
     }
 
-    private fun canVibrate(): Boolean = vibrateEnabled && !isPaused && hasVibrator()
+    internal fun canVibrate(): Boolean = vibrateEnabled && !isPaused && hasVibrator()
 
     /**
      * Trigger a crisp tactile click haptic on button press

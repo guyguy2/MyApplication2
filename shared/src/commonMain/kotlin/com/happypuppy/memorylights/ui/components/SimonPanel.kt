@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +30,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.happypuppy.memorylights.domain.enums.ColorBlindShape
 import com.happypuppy.memorylights.domain.enums.SimonButton
+import com.happypuppy.memorylights.ui.theme.LocalRecompositionObserver
 import com.happypuppy.memorylights.ui.theme.LocalReducedMotion
 import com.happypuppy.memorylights.ui.theme.MyApplicationTheme
 import kotlin.math.PI
@@ -72,6 +75,10 @@ fun SimonPanel(
     modifier: Modifier = Modifier,
     onTouchStateChanged: (Boolean) -> Unit = {}
 ) {
+    LocalRecompositionObserver.current?.let { observer ->
+        SideEffect { observer("SimonPanel") }
+    }
+
     // Palette tones derived from the pad's base color
     val highlightColor = remember(color) { lerp(color, Color.White, 0.14f) }
     val shadowColor = remember(color) {
@@ -111,8 +118,8 @@ fun SimonPanel(
     var lastTouchOffset by remember { mutableStateOf<Offset?>(null) }
     var tapWaveTrigger by remember { mutableIntStateOf(0) }
 
-    // Physical 3D plunge spring on press/release
-    val pressAnimation by animateFloatAsState(
+    // Physical 3D plunge spring on press/release (read in graphicsLayer/Canvas draw phase)
+    val pressAnimationState = animateFloatAsState(
         targetValue = if (userPressed) 1f else 0f,
         animationSpec = if (reducedMotion) {
             snap()
@@ -158,9 +165,6 @@ fun SimonPanel(
         )
     }
 
-    val glowValue = glowAnim.value
-    val tapWaveProgress = tapWaveAnim.value
-
     // Accessibility content & state descriptions (localized)
     val buttonContentDesc = stringResource(Res.string.a11y_simon_button, colorName)
     val stateDesc = stringResource(
@@ -180,11 +184,16 @@ fun SimonPanel(
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(outerShape)
             .background(darkBorderColor)
-            .border(
-                width = 1.5.dp,
-                color = color.copy(alpha = (0.14f + 0.45f * glowValue).coerceIn(0f, 1f)),
-                shape = outerShape
-            )
+            .drawWithContent {
+                drawContent()
+                val glow = glowAnim.value
+                val borderAlpha = (0.14f + 0.45f * glow).coerceIn(0f, 1f)
+                drawOutline(
+                    outline = outerShape.createOutline(size, layoutDirection, this),
+                    color = color.copy(alpha = borderAlpha),
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+            }
             .semantics {
                 contentDescription = buttonContentDesc
                 stateDescription = stateDesc
@@ -212,6 +221,7 @@ fun SimonPanel(
                 .fillMaxSize()
                 .padding(bottom = 5.dp)
                 .graphicsLayer {
+                    val pressAnimation = pressAnimationState.value
                     val scale = 1f - 0.035f * pressAnimation
                     scaleX = scale
                     scaleY = scale
@@ -220,6 +230,9 @@ fun SimonPanel(
                 .clip(capShape)
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val glowValue = glowAnim.value
+                val tapWaveProgress = tapWaveAnim.value
+                val pressAnimation = pressAnimationState.value
                 val padCenter = Offset(size.width / 2f, size.height / 2f)
 
                 // 1. Base sculptural diagonal lens gradient lerped by glowValue

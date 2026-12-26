@@ -44,6 +44,12 @@ val LocalHapticsEnabled = staticCompositionLocalOf { true }
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
 /**
+ * Optional composition-count hook for UI recomposition pinning tests.
+ * Always null in production builds (zero overhead).
+ */
+val LocalRecompositionObserver = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/**
  * Semantic accent colors for Statistics cards, Settings icons, and in-game
  * overlays. Every foreground accent here is verified against its matching
  * theme `surface` and `surfaceContainerHigh` in `ThemeContrastTest`
@@ -91,7 +97,7 @@ val LightGameAccentColors = GameAccentColors(
     speedUp = Color(0xFFB7330A),
     headlineHighlight = Color(0xFF7A4900),
     countdownGreen = Color(0xFF2E7D32),
-    countdownAmber = Color(0xFF9A5B00),
+    countdownAmber = Color(0xFF8C5300),
     countdownRed = Color(0xFFC62828),
 )
 
